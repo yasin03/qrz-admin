@@ -3,6 +3,7 @@
 import { Check, ChevronDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { HeaderTooltip } from "./header-tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,15 +31,17 @@ export function ModuleSwitcher() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="primary" appearance="outline" className="gap-2 md:w-32">
-          <ActiveIcon className="size-5" />
-          <span className="hidden flex-1 truncate text-left md:inline">
-            {activeModule.shortLabel}
-          </span>
-          <ChevronDown className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
+      <HeaderTooltip label="Modül değiştir">
+        <DropdownMenuTrigger asChild>
+          <Button variant="primary" appearance="outline" className="gap-2 md:w-32">
+            <ActiveIcon className="size-5" />
+            <span className="hidden flex-1 truncate text-left md:inline">
+              {activeModule.shortLabel}
+            </span>
+            <ChevronDown className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+      </HeaderTooltip>
 
       <DropdownMenuContent align="end" className="w-72">
         <DropdownMenuLabel>Modüller</DropdownMenuLabel>

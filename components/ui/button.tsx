@@ -20,6 +20,7 @@ const buttonVariants = cva(
         solid: "",
         outline: "bg-background",
         ghost: "",
+        soft: "",
         link: "h-auto rounded-none p-0",
       },
       size: {
@@ -133,6 +134,41 @@ const buttonVariants = cva(
         variant: "info",
         appearance: "ghost",
         class: "text-info hover:bg-info/10",
+      },
+
+      // ---- soft (açık tonlu zemin + renkli metin + variant renginde kenarlık) ----
+      // Profil menüsündeki "Yardım & Destek" (info) öğesiyle aynı görünüm.
+      {
+        variant: "primary",
+        appearance: "soft",
+        class:
+          "border-blue-500 bg-blue-500/10 text-blue-800 hover:bg-blue-700/15 dark:bg-primary/10 dark:text-primary dark:hover:bg-primary/20",
+      },
+      {
+        variant: "secondary",
+        appearance: "soft",
+        class: "border-secondary bg-muted text-foreground hover:bg-muted/70",
+      },
+      {
+        variant: "success",
+        appearance: "soft",
+        class: "border-success bg-success/10 text-success hover:bg-success/20",
+      },
+      {
+        variant: "warning",
+        appearance: "soft",
+        class: "border-warning bg-warning/10 text-warning hover:bg-warning/20",
+      },
+      {
+        variant: "danger",
+        appearance: "soft",
+        class:
+          "border-destructive bg-destructive/10 text-destructive hover:bg-destructive/20",
+      },
+      {
+        variant: "info",
+        appearance: "soft",
+        class: "border-info bg-info/10 text-info hover:bg-info/20",
       },
 
       // ---- link (sadece metin + alt çizgi) ----

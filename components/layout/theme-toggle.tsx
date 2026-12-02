@@ -5,6 +5,7 @@ import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { HeaderTooltip } from "./header-tooltip";
 
 export function ThemeToggle() {
   const { theme, resolvedTheme, setTheme } = useTheme();
@@ -16,15 +17,19 @@ export function ThemeToggle() {
 
   const isDark = mounted && resolvedTheme === "dark";
 
+  const etiket = isDark ? "Açık moda geç" : "Koyu moda geç";
+
   return (
-    <Button
-      variant="secondary"
-      appearance="outline"
-      size="icon"
-      aria-label={isDark ? "Açık moda geç" : "Koyu moda geç"}
-      onClick={() => setTheme(isDark ? "light" : "dark")}
-    >
-      {mounted ? isDark ? <Sun /> : <Moon /> : <Moon className=" opacity-0" />}
-    </Button>
+    <HeaderTooltip label={etiket}>
+      <Button
+        variant="secondary"
+        appearance="outline"
+        size="icon"
+        aria-label={etiket}
+        onClick={() => setTheme(isDark ? "light" : "dark")}
+      >
+        {mounted ? isDark ? <Sun /> : <Moon /> : <Moon className=" opacity-0" />}
+      </Button>
+    </HeaderTooltip>
   );
 }
