@@ -399,6 +399,7 @@ export function SeriBar<T extends { Etiket: string }>({
   stacked,
   yukseklik = "h-60",
   etiketGoster,
+  bicim,
 }: {
   data: T[];
   seriler: Seri[];
@@ -406,6 +407,8 @@ export function SeriBar<T extends { Etiket: string }>({
   yukseklik?: string;
   /** Yığılmış sütunda toplamı en üste yaz */
   etiketGoster?: boolean;
+  /** Tooltip değer biçimi (örn. para); verilirse eksen kısa tutarla ("1,2 Mn") yazılır */
+  bicim?: (n: number) => string;
 }) {
   const config: ChartConfig = Object.fromEntries(
     seriler.map((s, i) => [s.key, { label: s.label, theme: s.theme ?? KATEGORIK[i] }]),
@@ -418,8 +421,32 @@ export function SeriBar<T extends { Etiket: string }>({
       <BarChart data={data} margin={{ left: 0, right: 0, top: etiketGoster ? 20 : 8, bottom: 0 }}>
         <CartesianGrid vertical={false} strokeDasharray="3 3" />
         <XAxis dataKey="Etiket" tickLine={false} axisLine={false} interval={0} tick={{ fontSize: 11 }} />
-        <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} tick={{ fontSize: 12 }} />
-        <ChartTooltip cursor={{ fill: "var(--muted)", opacity: 0.5 }} content={<ChartTooltipContent />} />
+        <YAxis
+          allowDecimals={false}
+          tickLine={false}
+          axisLine={false}
+          width={bicim ? 52 : 32}
+          tick={{ fontSize: 12 }}
+          tickFormatter={bicim ? (v: number) => kisaTutar.format(v) : undefined}
+        />
+        <ChartTooltip
+          cursor={{ fill: "var(--muted)", opacity: 0.5 }}
+          content={
+            <ChartTooltipContent
+              formatter={
+                bicim
+                  ? (value, name, item) => (
+                      <TooltipSatir
+                        renk={item.color}
+                        label={seriler.find((s) => s.key === name)?.label ?? String(name)}
+                        deger={bicim(Number(value))}
+                      />
+                    )
+                  : undefined
+              }
+            />
+          }
+        />
         <ChartLegend content={<ChartLegendContent />} />
         {seriler.map((s, i) => (
           <Bar

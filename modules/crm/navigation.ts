@@ -3,7 +3,6 @@ import {
   FileText,
   HandCoins,
   ListTodo,
-  Settings,
   Users,
 } from "lucide-react";
 
@@ -23,13 +22,6 @@ export const CRM_NAV: MenuItem[] = [
     href: "/crm/raporlar",
     label: "Raporlar",
     icon: ChartColumn,
-    roles: TUMU,
-    matchNested: true,
-  },
-  {
-    href: "/crm/ayarlar",
-    label: "Ayarlar",
-    icon: Settings,
     roles: TUMU,
     matchNested: true,
   },
