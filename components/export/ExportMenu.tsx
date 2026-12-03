@@ -25,6 +25,7 @@ import {
 // Projede kullanılan toast kütüphanesi neyse onunla değiştirin (sonner örnek olarak kullanıldı)
 import { toast } from "sonner";
 import {
+  ExportEkAktarim,
   ExportFormat,
   ExportMenuProps,
   ExportOrientation,
@@ -46,6 +47,7 @@ export function ExportMenu<T>({
   showImport = false,
   onImport,
   onImportClick,
+  ekAktarimlar,
 }: ExportMenuProps<T>) {
   const [isExporting, setIsExporting] = useState(false);
   const [orientation, setOrientation] = useState<ExportOrientation>(
@@ -78,6 +80,23 @@ export function ExportMenu<T>({
           exportToReport(data, columns, meta);
           break;
       }
+    } catch (error) {
+      console.error(error);
+      toast.error("Aktarım sırasında bir hata oluştu");
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  async function handleEkAktarim(aktarim: ExportEkAktarim) {
+    if (data.length === 0) {
+      toast.error("Aktarılacak veri bulunamadı");
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      await aktarim.onClick();
     } catch (error) {
       console.error(error);
       toast.error("Aktarım sırasında bir hata oluştu");
@@ -143,6 +162,15 @@ export function ExportMenu<T>({
             <FileSpreadsheet className="size-4" />
             Excel indir
           </DropdownMenuItem>
+          {ekAktarimlar?.map((aktarim) => (
+            <DropdownMenuItem
+              key={aktarim.label}
+              onClick={() => handleEkAktarim(aktarim)}
+            >
+              <FileSpreadsheet className="size-4" />
+              {aktarim.label}
+            </DropdownMenuItem>
+          ))}
           <DropdownMenuItem onClick={() => handleExport("report")}>
             <ClipboardList className="size-4" />
             Rapor oluştur

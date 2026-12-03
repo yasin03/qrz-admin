@@ -10,6 +10,7 @@ import {
   PuantajDeleteRequestType,
   PuantajSelectByIdRequestType,
   PuantajSelectRequestType,
+  PuantajSelectResponseType,
   PuantajUpdateRequestType,
 } from "@/modules/bordro/types/puantaj";
 import { MESAI_QUERY_KEY } from "@/modules/bordro/hooks/use-bordro-parametre";
@@ -18,11 +19,12 @@ const ENDPOINT = "/api/puantaj";
 const QUERY_KEY = "puantaj-list";
 const MESAI_CIZELGESI_QUERY_KEY = "puantaj-mesai-cizelgesi";
 
-export function usePuantajList(
-  params: PuantajSelectRequestType,
-  enabled = true,
-) {
-  return useQuery({
+/**
+ * Puantaj listesi sorgusu. Hook dışında da (ör. PDKS raporunun detaylı Excel
+ * aktarımında `queryClient.fetchQuery`) aynı key ve cache ile kullanılır.
+ */
+export function puantajListQuery(params: PuantajSelectRequestType) {
+  return {
     queryKey: [
       QUERY_KEY,
       params.IDSube,
@@ -33,7 +35,7 @@ export function usePuantajList(
       params.TcKimlikNo,
     ],
     queryFn: async () => {
-      const { data } = await api.post<any[]>(ENDPOINT, {
+      const { data } = await api.post<PuantajSelectResponseType[]>(ENDPOINT, {
         type: "SELECT_PUANTAJ",
         ...params,
       });
@@ -41,8 +43,14 @@ export function usePuantajList(
       return data;
     },
     staleTime: 5 * 60 * 1000, // 5 dakika
-    enabled,
-  });
+  };
+}
+
+export function usePuantajList(
+  params: PuantajSelectRequestType,
+  enabled = true,
+) {
+  return useQuery({ ...puantajListQuery(params), enabled });
 }
 
 export function usePuantajById(

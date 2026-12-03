@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { format, parse } from "date-fns";
+import { endOfMonth, format } from "date-fns";
 import { Filter } from "lucide-react";
-import type { DateRange } from "react-day-picker";
 
 import {
   Popover,
@@ -13,12 +12,13 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { FormSelect } from "@/components/forms";
-import { CustomDatePicker } from "@/components/customs/CustomDatePicker";
 import { useAktifPersonelListesi } from "@/modules/bordro/hooks/use-personel";
 import { PdksRaporFilters, PdksRaporIslem } from "@/modules/bordro/types/rapor";
+import { AY_DATA } from "@/constants/data";
 
 type FormValues = {
-  tarihAraligi: DateRange | undefined;
+  /** "01".."12"; tarih aralığı seçilen ayın ilk ve son günü olur */
+  Ay: string;
   IDBolum: string;
   IDSubePersonel: string;
   Islem: string;
@@ -39,6 +39,18 @@ const ISLEM_TUMU = "ALL";
 // KonumDisi === true olanlar gösteriliyor.
 export const ISLEM_KONUM_DISI = "KONUMDISI";
 
+/** Ayın ilk ve son günü (yyyy-MM-dd); ay "3" veya "03" olabilir */
+export function ayAraligi(
+  yil: string | number,
+  ay: string | number,
+): Pick<PdksRaporFilters, "Tarih1" | "Tarih2"> {
+  const ilkGun = new Date(Number(yil), Number(ay) - 1, 1);
+  return {
+    Tarih1: format(ilkGun, "yyyy-MM-dd"),
+    Tarih2: format(endOfMonth(ilkGun), "yyyy-MM-dd"),
+  };
+}
+
 export const ISLEM_OPTIONS: { value: string; label: string }[] = [
   { value: ISLEM_TUMU, label: "Tümü" },
   { value: "GEÇGİRİŞ", label: "Geç Giriş Yapanlar" },
@@ -49,20 +61,15 @@ export const ISLEM_OPTIONS: { value: string; label: string }[] = [
 ];
 
 const toFormValues = (filters: PdksRaporFilters): FormValues => ({
-  tarihAraligi: {
-    from: filters.Tarih1
-      ? parse(filters.Tarih1, "yyyy-MM-dd", new Date())
-      : undefined,
-    to: filters.Tarih2
-      ? parse(filters.Tarih2, "yyyy-MM-dd", new Date())
-      : undefined,
-  },
+  Ay: filters.Tarih1.slice(5, 7),
   IDBolum: String(filters.IDBolum || "0"),
   IDSubePersonel: String(filters.IDSubePersonel || "0"),
   Islem: filters.Islem || ISLEM_TUMU,
 });
 
 const PdksRaporuFiltre = ({ filters, bolumler, onChange, onReset }: Props) => {
+  // Yıl filtrede seçilmez; oturumdaki dönemin yılı korunur
+  const yil = filters.Tarih1.slice(0, 4);
   const { data: personelListesi = [] } = useAktifPersonelListesi();
 
   const form = useForm<FormValues>({ defaultValues: toFormValues(filters) });
@@ -76,12 +83,10 @@ const PdksRaporuFiltre = ({ filters, bolumler, onChange, onReset }: Props) => {
     const subscription = form.watch((values, { name }) => {
       if (!name) return;
 
-      const range = values.tarihAraligi;
-      if (!range?.from || !range?.to) return;
+      if (!values.Ay) return;
 
       onChange({
-        Tarih1: format(range.from, "yyyy-MM-dd"),
-        Tarih2: format(range.to, "yyyy-MM-dd"),
+        ...ayAraligi(yil, values.Ay),
         IDBolum: values.IDBolum || "0",
         IDSubePersonel: values.IDSubePersonel || "0",
         Islem: (values.Islem === ISLEM_TUMU
@@ -91,7 +96,7 @@ const PdksRaporuFiltre = ({ filters, bolumler, onChange, onReset }: Props) => {
     });
 
     return () => subscription.unsubscribe();
-  }, [form, onChange]);
+  }, [form, onChange, yil]);
 
   const bolumOptions = useMemo(
     () => [{ IDBolum: "0", BolumAdi: "Tümü" }, ...bolumler],
@@ -142,11 +147,13 @@ const PdksRaporuFiltre = ({ filters, bolumler, onChange, onReset }: Props) => {
         </p>
 
         <div className="space-y-3">
-          <CustomDatePicker
+          <FormSelect
             control={form.control}
-            name="tarihAraligi"
-            label="Tarih Aralığı"
-            mode="range"
+            name="Ay"
+            label={`Ay (${yil})`}
+            options={[...AY_DATA]}
+            valueKey="value"
+            labelKey="label"
           />
 
           <FormSelect

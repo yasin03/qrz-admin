@@ -13,6 +13,7 @@ import {
   useDeletePdks,
   usePdksList,
   useSubeVardiyaList,
+  useTopluUpdatePdksSaat,
   useUpdatePdksSaat,
 } from "@/modules/bordro/hooks/use-pdks";
 import { formatSaat } from "@/lib/format";
@@ -105,53 +106,77 @@ const PdksListesi = ({ enabled }: Props) => {
     [],
   );
   const updateSaat = useUpdatePdksSaat();
+  const topluUpdateSaat = useTopluUpdatePdksSaat();
   const pendingUpdate = updateSaat.isPending ? updateSaat.variables : undefined;
+  const saatKaydediliyor = updateSaat.isPending || topluUpdateSaat.isPending;
   // Toplu kayıt sürerken spinner hücrelerde değil kaydet butonunda gösterilir
   const [topluKaydedilenYon, setTopluKaydedilenYon] = useState<PdksYon | null>(
     null,
   );
 
-  const saatGuncelle = (payload: PDKSUpdateInput, kayitSayisi: number) => {
+  const saatGuncelle = (payload: PDKSUpdateInput) => {
     updateSaat.mutate(payload, {
       onSuccess: () => {
-        toast.success(
-          kayitSayisi > 1
-            ? `${kayitSayisi} kaydın ${payload.Yon.toLocaleLowerCase("tr-TR")} saati ${payload.Saat} olarak güncellendi`
-            : `${payload.Yon} saati ${payload.Saat} olarak güncellendi`,
-        );
+        toast.success(`${payload.Yon} saati ${payload.Saat} olarak güncellendi`);
       },
       onError: (err) => {
         toast.error("Saat güncellenemedi", {
           description: err.message || "Lütfen daha sonra tekrar deneyiniz.",
         });
       },
-      onSettled: () => setTopluKaydedilenYon(null),
     });
   };
 
   const handleHucreClick = (kayit: PDKSSelectResponseType, yon: PdksYon) => {
-    saatGuncelle(
-      {
-        IDSubePersonelSaat: String(kayit.IDSubePersonelSaat),
-        Yon: yon,
-        Saat: yon === "Giriş" ? girisSaat : cikisSaat,
-      },
-      1,
-    );
+    saatGuncelle({
+      IDSubePersonelSaat: String(kayit.IDSubePersonelSaat),
+      Yon: yon,
+      Saat: yon === "Giriş" ? girisSaat : cikisSaat,
+    });
   };
 
+  // Seçili kayıtlar tek tek (sınırlı eşzamanlı) güncellenir; böylece çıkışta her
+  // satırın süresi SP'de hesaplanır. Bkz. useTopluUpdatePdksSaat.
   const handleTopluKaydet = (yon: PdksYon) => {
-    if (!selectedRows.length) return;
+    if (!selectedRows.length || saatKaydediliyor) return;
+    const saat = yon === "Giriş" ? girisSaat : cikisSaat;
+    const yonKucuk = yon.toLocaleLowerCase("tr-TR");
     setTopluKaydedilenYon(yon);
-    saatGuncelle(
+    topluUpdateSaat.mutate(
       {
-        IDSubePersonelSaat: selectedRows
-          .map((r) => r.IDSubePersonelSaat)
-          .join("-"),
+        IDler: selectedRows.map((r) => String(r.IDSubePersonelSaat)),
         Yon: yon,
-        Saat: yon === "Giriş" ? girisSaat : cikisSaat,
+        Saat: saat,
       },
-      selectedRows.length,
+      {
+        onSuccess: ({ toplam, basarisiz }) => {
+          const basarili = toplam - basarisiz.length;
+          if (basarisiz.length === 0) {
+            toast.success(`${toplam} kaydın ${yonKucuk} saati ${saat} olarak güncellendi`);
+          } else if (basarili === 0) {
+            toast.error("Saatler güncellenemedi", {
+              description: `${toplam} kaydın hiçbiri güncellenemedi. Lütfen tekrar deneyiniz.`,
+            });
+          } else {
+            // Başarısız kayıtlar seçili kalır; tekrar kaydet'e basılarak denenebilir
+            const basarisizSet = new Set(basarisiz);
+            const adlar = selectedRows
+              .filter((r) => basarisizSet.has(String(r.IDSubePersonelSaat)))
+              .map((r) => r.AdSoyad)
+              .slice(0, 3)
+              .join(", ");
+            toast.warning(`${basarili}/${toplam} kaydın ${yonKucuk} saati güncellendi`, {
+              description: `${basarisiz.length} kayıt güncellenemedi: ${adlar}${basarisiz.length > 3 ? "…" : ""}`,
+            });
+          }
+        },
+        onError: (err) => {
+          toast.error("Saatler güncellenemedi", {
+            description: err.message || "Lütfen daha sonra tekrar deneyiniz.",
+          });
+        },
+        onSettled: () => setTopluKaydedilenYon(null),
+      },
     );
   };
 
@@ -169,7 +194,7 @@ const PdksListesi = ({ enabled }: Props) => {
     return (
       <button
         type="button"
-        disabled={updateSaat.isPending}
+        disabled={saatKaydediliyor}
         title={`${yon} saatini ${yeniSaat} yap`}
         onClick={(event) => {
           // satıra tıklayınca açılan detay tetiklenmesin
@@ -257,7 +282,7 @@ const PdksListesi = ({ enabled }: Props) => {
         return;
       }
 
-      if (!selectedRows.length || updateSaat.isPending) return;
+      if (!selectedRows.length || saatKaydediliyor) return;
       const key = event.key.toLocaleLowerCase("tr-TR");
       if (key === "g") {
         event.preventDefault();

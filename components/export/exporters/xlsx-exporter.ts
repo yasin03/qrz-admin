@@ -1,5 +1,10 @@
 import ExcelJS from "exceljs";
-import { getCompanyInfo, getLogoArrayBuffer, getCompanyContactLine } from "@/lib/company";
+import {
+  getCompanyInfo,
+  getLogoArrayBuffer,
+  getCompanyContactLine,
+  type CompanyInfo,
+} from "@/lib/company";
 import {
   ExportColumn,
   ExportMeta,
@@ -15,7 +20,7 @@ import {
 } from "@/components/export/types";
 import { BORDER, MUTED, PRIMARY, PRIMARY_SOFT, ROW_ALT, argb } from "./export-theme";
 
-const solidFill = (color: string): ExcelJS.Fill => ({
+export const solidFill = (color: string): ExcelJS.Fill => ({
   type: "pattern",
   pattern: "solid",
   fgColor: { argb: argb(color) },
@@ -30,32 +35,21 @@ const DATE_NUM_FMT = "dd.mm.yyyy";
 const toExcelDate = (value: Date) =>
   new Date(Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()));
 
-export async function exportToXlsx<T>(
-  data: T[],
-  columns: ExportColumn<T>[],
-  meta: ExportMeta,
-) {
-  const company = await getCompanyInfo();
-  const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet((meta.title ?? "Rapor").slice(0, 31));
+/** Excel sheet adı en fazla 31 karakter olabilir ve : \ / ? * [ ] içeremez */
+export const sheetAdi = (ad: string) => ad.replace(/[:\\/?*[\]]/g, "-").slice(0, 31);
 
-  sheet.pageSetup.orientation = meta.orientation ?? "portrait";
-  sheet.pageSetup.fitToPage = true;
-  sheet.pageSetup.fitToWidth = 1;
-  sheet.pageSetup.fitToHeight = 0;
-
-  const colCount = Math.max(columns.length, 4);
-  // Sadece key/width tanımlıyoruz — `header` set etmediğimiz için exceljs 1. satıra
-  // otomatik başlık yazmıyor, o satırı şirket bilgisi için boş bırakıyor.
-  // Genişlik içeriğe göre (başlık / en uzun değer), 8–40 karakter arası
-  sheet.columns = columns.map((col) => {
-    const longest = Math.max(
-      col.header.length,
-      ...data.slice(0, 300).map((row) => getExportValue(row, col).length),
-    );
-    return { key: col.header, width: Math.min(Math.max(longest + 2, 8), 40) };
-  });
-
+/**
+ * Sheet'in üstüne şirket bilgisi, logo, başlık ve "alt başlık · Toplam Kayıt"
+ * satırını yazar (1–7. satırlar). Tablo başlığının yazılacağı satır no'yu döner.
+ * Detaylı raporlar da aynı kurumsal görünümü kullansın diye ayrı tutuluyor.
+ */
+export async function writeSheetHeader(
+  workbook: ExcelJS.Workbook,
+  sheet: ExcelJS.Worksheet,
+  company: CompanyInfo,
+  opts: { colCount: number; title: string; info: string },
+): Promise<number> {
+  const colCount = Math.max(opts.colCount, 4);
   const infoColSpan = Math.max(colCount - 2, 1);
 
   // Şirket bilgisi — sol üst
@@ -95,19 +89,53 @@ export async function exportToXlsx<T>(
   const titleRowIndex = 6;
   sheet.mergeCells(titleRowIndex, 1, titleRowIndex, colCount);
   const titleCell = sheet.getCell(titleRowIndex, 1);
-  titleCell.value = meta.title ?? "Rapor";
+  titleCell.value = opts.title;
   titleCell.font = { bold: true, size: 14 };
 
   // Alt başlık ve kayıt sayısı tek satırda: "01.01.2026 - 31.12.2026 · Tüm Şubeler · Toplam Kayıt: 40"
   const infoRowIndex = titleRowIndex + 1;
   sheet.mergeCells(infoRowIndex, 1, infoRowIndex, colCount);
   const infoCell = sheet.getCell(infoRowIndex, 1);
-  infoCell.value = [meta.subtitle, getRecordCountLabel(data.length)]
-    .filter(Boolean)
-    .join(" · ");
+  infoCell.value = opts.info;
   infoCell.font = { size: 10, color: { argb: argb(PRIMARY) } };
 
-  const headerRowIndex = infoRowIndex + 2;
+  return infoRowIndex + 2;
+}
+
+/** Standart tablo raporunu verilen workbook'a yeni bir sheet olarak ekler */
+export async function addTableSheet<T>(
+  workbook: ExcelJS.Workbook,
+  company: CompanyInfo,
+  data: T[],
+  columns: ExportColumn<T>[],
+  meta: ExportMeta,
+  sheetName?: string,
+) {
+  const sheet = workbook.addWorksheet(sheetAdi(sheetName ?? meta.title ?? "Rapor"));
+
+  sheet.pageSetup.orientation = meta.orientation ?? "portrait";
+  sheet.pageSetup.fitToPage = true;
+  sheet.pageSetup.fitToWidth = 1;
+  sheet.pageSetup.fitToHeight = 0;
+
+  // Sadece key/width tanımlıyoruz — `header` set etmediğimiz için exceljs 1. satıra
+  // otomatik başlık yazmıyor, o satırı şirket bilgisi için boş bırakıyor.
+  // Genişlik içeriğe göre (başlık / en uzun değer), 8–40 karakter arası
+  sheet.columns = columns.map((col) => {
+    const longest = Math.max(
+      col.header.length,
+      ...data.slice(0, 300).map((row) => getExportValue(row, col).length),
+    );
+    return { key: col.header, width: Math.min(Math.max(longest + 2, 8), 40) };
+  });
+
+  const headerRowIndex = await writeSheetHeader(workbook, sheet, company, {
+    colCount: columns.length,
+    title: meta.title ?? "Rapor",
+    info: [meta.subtitle, getRecordCountLabel(data.length)]
+      .filter(Boolean)
+      .join(" · "),
+  });
   const headerRow = sheet.getRow(headerRowIndex);
   columns.forEach((col, i) => {
     const cell = headerRow.getCell(i + 1);
@@ -169,11 +197,29 @@ export async function exportToXlsx<T>(
     });
   }
 
+  return sheet;
+}
+
+export async function downloadWorkbook(
+  workbook: ExcelJS.Workbook,
+  fileName: string,
+) {
   const buffer = await workbook.xlsx.writeBuffer();
   downloadBlob(
     new Blob([buffer], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     }),
-    `${meta.fileName ?? "rapor"}.xlsx`,
+    `${fileName}.xlsx`,
   );
+}
+
+export async function exportToXlsx<T>(
+  data: T[],
+  columns: ExportColumn<T>[],
+  meta: ExportMeta,
+) {
+  const company = await getCompanyInfo();
+  const workbook = new ExcelJS.Workbook();
+  await addTableSheet(workbook, company, data, columns, meta);
+  await downloadWorkbook(workbook, meta.fileName ?? "rapor");
 }

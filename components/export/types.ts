@@ -31,6 +31,16 @@ export interface ExportMeta {
   orientation?: ExportOrientation;
 }
 
+/**
+ * Menüde Excel seçeneğinin altına eklenen, sayfaya özel aktarım
+ * (ör. PDKS raporundaki "Excel (Detaylı)"). Yüklenme durumu ve hata
+ * toast'ı ExportMenu tarafından yönetilir.
+ */
+export interface ExportEkAktarim {
+  label: string;
+  onClick: () => Promise<void> | void;
+}
+
 export interface ExportMenuProps<T> {
   /** Export edilecek veri (mevcut filtrelenmiş/sayfalanmış liste) */
   data: T[];
@@ -59,6 +69,7 @@ export interface ExportMenuProps<T> {
    * sayfa kendi import dialog'unu yönetir (onImport kullanılmaz).
    */
   onImportClick?: () => void;
+  ekAktarimlar?: ExportEkAktarim[];
 }
 
 /** Bir satırdan export kolonunun ham (formatlanmamış) değerini okur */

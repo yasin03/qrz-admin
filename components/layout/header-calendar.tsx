@@ -19,7 +19,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { HeaderTooltip } from "./header-tooltip";
 import {
   Popover,
   PopoverContent,
@@ -110,18 +109,16 @@ export function HeaderCalendar() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <HeaderTooltip label="Takvim">
-        <PopoverTrigger asChild>
-          <Button
-            variant="secondary"
-            appearance="outline"
-            size="icon"
-            aria-label="Takvim"
-          >
-            <CalendarDays />
-          </Button>
-        </PopoverTrigger>
-      </HeaderTooltip>
+      <PopoverTrigger asChild>
+        <Button
+          variant="secondary"
+          appearance="outline"
+          size="icon"
+          aria-label="Takvim"
+        >
+          <CalendarDays />
+        </Button>
+      </PopoverTrigger>
       <PopoverContent align="end" className="w-auto p-3">
         <Button asChild variant="primary" className="w-full">
           <Link href={detayHref} onClick={() => setOpen(false)}>

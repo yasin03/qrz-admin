@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { endOfMonth, format, parse, startOfMonth } from "date-fns";
+import { format, parse } from "date-fns";
 import { Search } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { CustomDataTable } from "@/components/customs/CustomDataTable";
@@ -15,6 +16,8 @@ import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { useCurrentContext } from "@/modules/core/hooks/use-context";
 import { useBolumler } from "@/modules/core/hooks/use-kurumsal-data";
 import { usePdksRapor } from "@/modules/bordro/hooks/use-rapor";
+import { puantajListQuery } from "@/modules/bordro/hooks/use-puantaj";
+import { pdksDetayliExcelIndir } from "@/modules/bordro/lib/pdks-rapor-excel";
 import { normalize } from "@/lib/utils";
 import {
   PdksRaporFilters,
@@ -22,15 +25,19 @@ import {
   PdksRaporSelectRequestType,
 } from "@/modules/bordro/types/rapor";
 import PdksRaporuFiltre, {
+  ayAraligi,
   ISLEM_KONUM_DISI,
   ISLEM_OPTIONS,
 } from "./PdksRaporuFiltre";
 
-function getDefaultFilters(): PdksRaporFilters {
+/** Varsayılan dönem oturumdaki yıl/ay; oturum henüz yüklenmediyse bugünün ayı */
+function getDefaultFilters(
+  yil?: string | null,
+  ay?: string | null,
+): PdksRaporFilters {
   const now = new Date();
   return {
-    Tarih1: format(startOfMonth(now), "yyyy-MM-dd"),
-    Tarih2: format(endOfMonth(now), "yyyy-MM-dd"),
+    ...ayAraligi(yil || now.getFullYear(), ay || now.getMonth() + 1),
     IDBolum: "0",
     IDSubePersonel: "0",
     Islem: "",
@@ -42,7 +49,23 @@ const toGosterimTarihi = (tarih: string) =>
 
 const PdksRaporu = () => {
   const { data: context } = useCurrentContext();
-  const [filters, setFilters] = useState<PdksRaporFilters>(getDefaultFilters);
+  const queryClient = useQueryClient();
+  const [filters, setFilters] = useState<PdksRaporFilters>(() =>
+    getDefaultFilters(context?.Yil, context?.Ay),
+  );
+
+  // Oturum sonradan yüklenir ya da üstten dönem değiştirilirse rapor o aya geçer
+  const oturumYil = context?.Yil;
+  const oturumAy = context?.Ay;
+  const oturumDonemi =
+    oturumYil && oturumAy ? `${oturumYil}-${oturumAy}` : null;
+  const [oncekiDonem, setOncekiDonem] = useState(oturumDonemi);
+  if (oturumDonemi !== oncekiDonem) {
+    setOncekiDonem(oturumDonemi);
+    if (oturumYil && oturumAy) {
+      setFilters((f) => ({ ...f, ...ayAraligi(oturumYil, oturumAy) }));
+    }
+  }
   const [searchText, setSearchText] = useState("");
   const [columnVisibility, setColumnVisibility] = useColumnVisibility(
     "pdks-raporu-kolonlar",
@@ -122,6 +145,36 @@ const PdksRaporu = () => {
     },
   ];
 
+  const exportTitle = `PDKS Raporu${filters.Islem ? ` (${islemLabel})` : ""} - ${tarihAraligi}`;
+  const exportFileName = `pdks-raporu-${filters.Tarih1}-${filters.Tarih2}`;
+
+  // Filtre ay bazlı olduğu için dönem Tarih1'den okunur ("yyyy-MM-dd")
+  const handleDetayliExcel = async () => {
+    const yil = filters.Tarih1.slice(0, 4);
+    const ay = filters.Tarih1.slice(5, 7);
+    // Puantaj sadece bu aktarımda gerekiyor; sayfa açılışında çekilmez.
+    // Aynı dönem puantaj ekranında açıldıysa cache'ten gelir.
+    const puantajKayitlari = await queryClient.fetchQuery(
+      puantajListQuery({
+        IDSube: IDSube ?? "0",
+        IDBolum: filters.IDBolum || "0",
+        Yil: yil,
+        Ay: ay,
+        Adi: "",
+        TcKimlikNo: "",
+      }),
+    );
+
+    await pdksDetayliExcelIndir({
+      pdksKayitlari: filteredData,
+      puantajKayitlari: puantajKayitlari ?? [],
+      exportColumns,
+      meta: { title: exportTitle, fileName: exportFileName },
+      yil: Number(yil),
+      ay: Number(ay),
+    });
+  };
+
   const columns: ColumnDef<PdksRaporResponseType>[] = [
     { accessorKey: "AdSoyad", header: "Ad Soyad" },
     {
@@ -199,14 +252,19 @@ const PdksRaporu = () => {
             filters={filters}
             bolumler={bolumler}
             onChange={setFilters}
-            onReset={() => setFilters(getDefaultFilters())}
+            onReset={() =>
+              setFilters(getDefaultFilters(context?.Yil, context?.Ay))
+            }
           />
           <ExportMenu
             // Arama uygulanmış, ekranda görünen kayıtlar aktarılır
             data={filteredData}
             exportColumns={exportColumns}
-            title={`PDKS Raporu${filters.Islem ? ` (${islemLabel})` : ""} - ${tarihAraligi}`}
-            fileName={`pdks-raporu-${filters.Tarih1}-${filters.Tarih2}`}
+            title={exportTitle}
+            fileName={exportFileName}
+            ekAktarimlar={[
+              { label: "Excel (Detaylı)", onClick: handleDetayliExcel },
+            ]}
           />
           <CustomColumnVisibility
             columns={columns}

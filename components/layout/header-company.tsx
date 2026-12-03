@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { HeaderTooltip } from "./header-tooltip";
 import {
   Dialog,
   DialogContent,
@@ -277,25 +276,22 @@ const HeaderCompany = () => {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {/* Şirket adı butonda kısaltıldığı için tam yol tooltip'te gösterilir */}
-      <HeaderTooltip label={title}>
-        <DialogTrigger asChild>
-          <Button
-            variant="secondary"
-            appearance="outline"
-            className="py-2 text-foreground"
-            aria-label={`Şirket / şube / dönem seçimi: ${title}`}
-          >
-            <Building2Icon />
-            <span className="text-sm font-semibold text-foreground">
-              {truncateText(currentSirket?.SirketAdi ?? "", 10)}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {selectedYear}/{selectedMonth}
-            </span>
-          </Button>
-        </DialogTrigger>
-      </HeaderTooltip>
+      <DialogTrigger asChild>
+        <Button
+          variant="secondary"
+          appearance="outline"
+          className="py-2 text-foreground"
+          aria-label={`Şirket / şube / dönem seçimi: ${title}`}
+        >
+          <Building2Icon />
+          <span className="text-sm font-semibold text-foreground">
+            {truncateText(currentSirket?.SirketAdi ?? "", 10)}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {selectedYear}/{selectedMonth}
+          </span>
+        </Button>
+      </DialogTrigger>
 
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

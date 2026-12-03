@@ -5,57 +5,86 @@ export type PuantajBadge = {
   className: string;
 };
 
+export type PuantajKodTuru =
+  | "hafta-tatili"
+  | "genel-tatil"
+  | "izin"
+  | "istirahat"
+  | "devamsizlik"
+  | "ucretsiz-izin"
+  | "diger";
+
+/**
+ * Puantaj kod türlerinin renkleri. className gridde, bg/text (hex) Excel
+ * aktarımında kullanılır; ikisi aynı tonlar olsun diye tek yerde.
+ */
+export const PUANTAJ_KOD_RENKLERI: Record<
+  PuantajKodTuru,
+  { className: string; bg: string; text: string }
+> = {
+  "hafta-tatili": {
+    className: "bg-red-50 text-red-600 border border-red-100",
+    bg: "#FEF2F2",
+    text: "#DC2626",
+  },
+  "genel-tatil": {
+    className: "bg-violet-50 text-violet-600 border border-violet-100",
+    bg: "#F5F3FF",
+    text: "#7C3AED",
+  },
+  izin: {
+    className: "bg-blue-50 text-blue-600 border border-blue-100",
+    bg: "#EFF6FF",
+    text: "#2563EB",
+  },
+  istirahat: {
+    className: "bg-orange-50 text-orange-600 border border-orange-100",
+    bg: "#FFF7ED",
+    text: "#EA580C",
+  },
+  devamsizlik: {
+    className: "bg-rose-50 text-rose-600 border border-rose-100",
+    bg: "#FFF1F2",
+    text: "#E11D48",
+  },
+  "ucretsiz-izin": {
+    className: "bg-amber-50 text-amber-600 border border-amber-100",
+    bg: "#FFFBEB",
+    text: "#D97706",
+  },
+  diger: {
+    className: "bg-gray-50 text-gray-600 border border-gray-100",
+    bg: "#F9FAFB",
+    text: "#4B5563",
+  },
+};
+
+const IZIN_KODLARI = ["YI", "CI", "EI", "DI", "MI", "SI", "GI", "SÜ"];
+const UCRETSIZ_IZIN_KODLARI = ["19", "20", "21", "28", "29"];
+
+/** Boş hücrede null; saat değerleri (7.5 vb.) ve tanınmayan kodlar "diger" */
+export function getPuantajKodTuru(
+  value: string | null | undefined,
+): PuantajKodTuru | null {
+  const code = value?.trim();
+  if (!code) return null;
+  if (code === "HT") return "hafta-tatili";
+  if (code === "GT") return "genel-tatil";
+  if (IZIN_KODLARI.includes(code)) return "izin";
+  if (code === "01") return "istirahat";
+  if (code === "15") return "devamsizlik";
+  if (UCRETSIZ_IZIN_KODLARI.includes(code)) return "ucretsiz-izin";
+  return "diger";
+}
+
 export function getPuantajBadge(
   value: string | null | undefined,
 ): PuantajBadge | null {
-  const code = value?.trim();
-  if (!code) return null;
-
-  if (code === "HT") {
-    return {
-      label: "HT",
-      className: "bg-red-50 text-red-600 border border-red-100",
-    };
-  }
-  if (code === "GT") {
-    return {
-      label: "GT",
-      className: "bg-violet-50 text-violet-600 border border-violet-100",
-    };
-  }
-
-  const izinKodlari = ["YI", "CI", "EI", "DI", "MI", "SI", "GI", "SÜ"];
-  if (izinKodlari.includes(code)) {
-    return {
-      label: code,
-      className: "bg-blue-50 text-blue-600 border border-blue-100",
-    };
-  }
-
-  if (code === "01") {
-    return {
-      label: code,
-      className: "bg-orange-50 text-orange-600 border border-orange-100",
-    };
-  }
-  if (code === "15") {
-    return {
-      label: code,
-      className: "bg-rose-50 text-rose-600 border border-rose-100",
-    };
-  }
-
-  const ucretsizIzinKodlari = ["19", "20", "21", "28", "29"];
-  if (ucretsizIzinKodlari.includes(code)) {
-    return {
-      label: code,
-      className: "bg-amber-50 text-amber-600 border border-amber-100",
-    };
-  }
-
+  const tur = getPuantajKodTuru(value);
+  if (!tur) return null;
   return {
-    label: code,
-    className: "bg-gray-50 text-gray-600 border border-gray-100",
+    label: value!.trim(),
+    className: PUANTAJ_KOD_RENKLERI[tur].className,
   };
 }
 

@@ -27,7 +27,6 @@ import {
 import { logout } from "@/modules/core/services/auth";
 import { useAuthStore, useHasRole } from "@/stores/auth-store";
 import { KULLANICI_TIPI } from "@/lib/roles";
-import { HeaderTooltip } from "./header-tooltip";
 
 const ProfileMenu = () => {
   const router = useRouter();
@@ -59,15 +58,13 @@ const ProfileMenu = () => {
 
   return (
     <DropdownMenu>
-      <HeaderTooltip label="Profil ve ayarlar">
-        <DropdownMenuTrigger asChild>
-          <Button variant="secondary" appearance="outline" className="gap-2">
-            <UserCircle2 className="size-5" />
-            <span className="hidden sm:inline">{user?.Ad ?? "Kullanıcı"}</span>
-            <ChevronDown className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-      </HeaderTooltip>
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary" appearance="outline" className="gap-2">
+          <UserCircle2 className="size-5" />
+          <span className="hidden sm:inline">{user?.Ad ?? "Kullanıcı"}</span>
+          <ChevronDown className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuItem onClick={() => router.push("/profile")}>

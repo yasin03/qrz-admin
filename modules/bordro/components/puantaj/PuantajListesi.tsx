@@ -31,6 +31,11 @@ import PuantajTopluIslemMenu from "./PuantajTopluIslemMenu";
 import PuantajTopluGirisModal from "./PuantajTopluGirisModal";
 import PuantajDrawer from "./PuantajDrawer";
 import { ayGunSayisi, getPuantajDurumu } from "./puantaj-durum";
+import {
+  TOPLAM_KOLONLARI,
+  toplamDeger,
+  toplamFormat,
+} from "./puantaj-toplamlar";
 import { Button } from "@/components/ui/button";
 
 type Props = {
@@ -51,7 +56,7 @@ const PUANTAJ_DURUM_BG = {
 } as const;
 const BOS_TUR = "BOŞ";
 
-type SilmeModu = { type: "selected"; ids: string[] } | { type: "all" } | null;
+type SilmeModu ={ type: "selected"; ids: string[] } | { type: "all" } | null;
 
 const PuantajListesi = ({ selectParams, enabled }: Props) => {
   const {
@@ -205,7 +210,7 @@ const PuantajListesi = ({ selectParams, enabled }: Props) => {
     }
   };
 
-  const gunKolonlari: ExportColumn<Record<string, any>>[] = Array.from(
+  const gunKolonlari: ExportColumn<Record<string, unknown>>[] = Array.from(
     { length: 31 },
     (_, i) => ({
       header: String(i + 1),
@@ -213,12 +218,21 @@ const PuantajListesi = ({ selectParams, enabled }: Props) => {
     }),
   );
 
-  const exportColumns: ExportColumn<Record<string, any>>[] = [
+  const exportColumns: ExportColumn<Record<string, unknown>>[] = [
     { header: "Sicil No", accessorKey: "SicilNo" },
     { header: "Ad Soyad", accessorKey: "AdSoyad" },
     { header: "Yıl", accessorKey: "Yil" },
     { header: "Ay", accessorKey: "Ay" },
     ...gunKolonlari,
+    ...TOPLAM_KOLONLARI.map(
+      (k): ExportColumn<Record<string, unknown>> => ({
+        header: k.label,
+        accessorKey: (row) =>
+          toplamDeger(row as PuantajSelectResponseType, k.alanlar),
+        format: "number",
+        align: "center",
+      }),
+    ),
   ];
 
   const columns: ColumnDef<PuantajSelectResponseType>[] = useMemo(() => {
@@ -292,6 +306,9 @@ const PuantajListesi = ({ selectParams, enabled }: Props) => {
           size: 40,
           enableSorting: false,
           meta: {
+            // Kolon menüsünde 31 ayrı satır yerine tek "Günler" satırı;
+            // kapatılınca toplam kolonları isim kolonunun yanına gelir
+            visibilityGroup: "Günler",
             headerClassName: cn(
               "border-r border-border text-center",
               isWeekend && "bg-red-50 text-red-500",
@@ -336,7 +353,29 @@ const PuantajListesi = ({ selectParams, enabled }: Props) => {
       },
     );
 
-    return [...sabitColumns, ...gunColumns];
+    const toplamColumns: ColumnDef<PuantajSelectResponseType>[] =
+      TOPLAM_KOLONLARI.map((k) => ({
+        id: k.id,
+        accessorFn: (row) => toplamDeger(row, k.alanlar),
+        header: () => (
+          <span className="block text-center text-[11px] leading-tight whitespace-normal">
+            {k.label}
+          </span>
+        ),
+        size: 84,
+        enableSorting: false,
+        meta: {
+          label: k.label,
+          headerClassName: "border-r border-border bg-muted/40 text-center",
+          cellClassName:
+            // Gün ve saat değerleri ortalı; sağa yaslama yalnızca tutar kolonları için
+            "border-r border-border bg-muted/20 text-center tabular-nums",
+        },
+        cell: ({ getValue }) =>
+          toplamFormat(getValue<number>(), k.tip),
+      }));
+
+    return [...sabitColumns, ...gunColumns, ...toplamColumns];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gunSayisi, durumGunSayisi, activeTool, isPending]);
 
