@@ -1,7 +1,7 @@
-import RaporlarPage from "@/modules/crm/components/raporlar/Raporlar";
+import { redirect } from "next/navigation";
 
 const Page = () => {
-  return <RaporlarPage />;
+  redirect("/crm/raporlar/satis");
 };
 
 export default Page;

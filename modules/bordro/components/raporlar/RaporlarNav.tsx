@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Banknote, Fingerprint, HandCoins, Parasol } from "lucide-react";
+import { Banknote, Fingerprint, HandCoins, Parasol, type LucideIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Tooltip,
@@ -11,8 +11,10 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-// Yeni rapor sayfaları buraya eklenir.
-const NAV_ITEMS = [
+export type RaporNavItem = { href: string; label: string; icon: LucideIcon };
+
+// Bordro rapor sayfaları; yeni bordro raporu buraya eklenir. Diğer modüller kendi listesini verir.
+const NAV_ITEMS: RaporNavItem[] = [
   {
     href: "/raporlar/pdks-raporu",
     label: "PDKS Raporu",
@@ -35,12 +37,18 @@ const NAV_ITEMS = [
   },
 ];
 
-const RaporlarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
+const RaporlarNav = ({
+  collapsed = false,
+  items = NAV_ITEMS,
+}: {
+  collapsed?: boolean;
+  items?: RaporNavItem[];
+}) => {
   const pathname = usePathname();
 
   return (
     <nav className="flex gap-1 overflow-x-auto lg:flex-col">
-      {NAV_ITEMS.map((item) => {
+      {items.map((item) => {
         const isActive = pathname.startsWith(item.href);
 
         const link = (

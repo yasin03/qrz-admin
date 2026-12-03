@@ -4,9 +4,16 @@ import { useState } from "react";
 import { PanelLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import RaporlarNav from "./RaporlarNav";
+import RaporlarNav, { type RaporNavItem } from "./RaporlarNav";
 
-const RaporlarLayout = ({ children }: { children: React.ReactNode }) => {
+/** navItems verilmezse bordro raporları listelenir. */
+const RaporlarLayout = ({
+  children,
+  navItems,
+}: {
+  children: React.ReactNode;
+  navItems?: RaporNavItem[];
+}) => {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
@@ -39,7 +46,7 @@ const RaporlarLayout = ({ children }: { children: React.ReactNode }) => {
             <PanelLeft />
           </Button>
         </div>
-        <RaporlarNav collapsed={collapsed} />
+        <RaporlarNav collapsed={collapsed} items={navItems} />
       </aside>
 
       <div className="bg-card min-w-0 flex-1 rounded-xl border border-border/80 p-5 shadow-sm lg:overflow-y-auto">

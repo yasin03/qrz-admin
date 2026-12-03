@@ -92,27 +92,76 @@ export function usePdksDetay(
 
 // Giriş/Çıkış saati güncelleme - tek hücre veya seçili satırlar için toplu.
 // Başarılıysa prosedür { test: 1 } döner.
+// Tek kaydın saatini günceller. Çıkış saati yazılınca SP o satırın sürelerini de hesaplar.
+async function pdksSaatGuncelle(payload: PDKSUpdateInput) {
+  const { data } = await api.post<PDKSUpdateResponseType | PDKSUpdateResponseType[]>(ENDPOINT, {
+    type: "UPDATE_PDKS",
+    ...payload,
+  });
+
+  // Prosedür sonucu tek satırlık dizi olarak gelebilir
+  const result = Array.isArray(data) ? data[0] : data;
+
+  if (Number(result?.test) !== 1) {
+    throw new Error("Saat güncellenemedi.");
+  }
+
+  return result;
+}
+
 export function useUpdatePdksSaat() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: PDKSUpdateInput) => {
-      const { data } = await api.post<
-        PDKSUpdateResponseType | PDKSUpdateResponseType[]
-      >(ENDPOINT, {
-        type: "UPDATE_PDKS",
-        ...payload,
-      });
-
-      // Prosedür sonucu tek satırlık dizi olarak gelebilir
-      const result = Array.isArray(data) ? data[0] : data;
-
-      if (Number(result?.test) !== 1) {
-        throw new Error("Saat güncellenemedi.");
-      }
-
-      return result;
+    mutationFn: pdksSaatGuncelle,
+    // Hata olsa da liste yenilenir: SP saati yazıp sonraki adımda hata verirse
+    // ekran veritabanıyla uyumsuz kalmasın.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: [PDKS_LIST_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: [DETAY_QUERY_KEY] });
     },
-    onSuccess: () => {
+  });
+}
+
+const TOPLU_ESZAMANLI_ISTEK = 5;
+
+export type PdksTopluSaatInput = Omit<PDKSUpdateInput, "IDSubePersonelSaat"> & {
+  IDler: string[];
+};
+
+export type PdksTopluSaatSonuc = { toplam: number; basarisiz: string[] };
+
+/**
+ * Seçili kayıtların saatini toplu günceller.
+ *
+ * SP birleşik ID ("12-15-18") ile saati yazabiliyor ama çıkışta süre hesaplamasını
+ * yapamıyor (hata veriyor, süreler boş kalıyor). Bu yüzden her kayıt, tek hücre
+ * tıklamasıyla aynı şekilde ayrı istekle güncellenir; aynı anda en fazla
+ * TOPLU_ESZAMANLI_ISTEK istek gider. Başarısız olanlar sonuçta döner.
+ */
+export function useTopluUpdatePdksSaat() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ IDler, Yon, Saat }: PdksTopluSaatInput): Promise<PdksTopluSaatSonuc> => {
+      const kuyruk = [...IDler];
+      const basarisiz: string[] = [];
+
+      const calisan = async () => {
+        while (kuyruk.length > 0) {
+          const id = kuyruk.shift()!;
+          try {
+            await pdksSaatGuncelle({ IDSubePersonelSaat: id, Yon, Saat });
+          } catch {
+            basarisiz.push(id);
+          }
+        }
+      };
+
+      await Promise.all(
+        Array.from({ length: Math.min(TOPLU_ESZAMANLI_ISTEK, IDler.length) }, calisan),
+      );
+      return { toplam: IDler.length, basarisiz };
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: [PDKS_LIST_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [DETAY_QUERY_KEY] });
     },

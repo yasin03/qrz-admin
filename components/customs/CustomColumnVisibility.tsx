@@ -27,8 +27,17 @@ function getColumnId(column: ColumnDef<any, any>): string | undefined {
   return undefined;
 }
 
+type VisibilityMeta = {
+  label?: string;
+  /** Aynı gruptaki kolonlar menüde tek satır olarak gösterilir ve birlikte
+   *  açılıp kapanır (ör. puantajdaki 31 gün kolonu → "Günler"). */
+  visibilityGroup?: string;
+};
+
+type ToggleItem = { key: string; label: string; ids: string[] };
+
 function getColumnLabel(column: ColumnDef<any, any>): string | null {
-  const meta = column.meta as { label?: string } | undefined;
+  const meta = column.meta as VisibilityMeta | undefined;
   if (meta?.label) return meta.label;
   if (typeof column.header === "string" && column.header.trim() !== "") {
     return column.header;
@@ -43,30 +52,43 @@ export function CustomColumnVisibility<TData>({
   value,
   onChange,
 }: Props<TData>) {
-  const toggleColumns = columns
+  const toggleItems = columns
     .filter((column) => column.enableHiding !== false)
-    .map((column) => {
+    .reduce<ToggleItem[]>((items, column) => {
       const id = getColumnId(column);
-      const label = getColumnLabel(column);
-      return id && label ? { id, label } : null;
-    })
-    .filter((item): item is { id: string; label: string } => item !== null);
+      if (!id) return items;
 
+      const grup = (column.meta as VisibilityMeta | undefined)?.visibilityGroup;
+      if (grup) {
+        const mevcut = items.find((item) => item.key === `grup:${grup}`);
+        if (mevcut) mevcut.ids.push(id);
+        else items.push({ key: `grup:${grup}`, label: grup, ids: [id] });
+        return items;
+      }
+
+      const label = getColumnLabel(column);
+      if (label) items.push({ key: id, label, ids: [id] });
+      return items;
+    }, []);
+
+  const tumIdler = toggleItems.flatMap((item) => item.ids);
   const isVisible = (id: string) => value[id] !== false;
 
-  const toggle = (id: string, checked: boolean) => {
-    onChange({ ...value, [id]: checked });
-  };
-
-  const hepsiGorunur = toggleColumns.every((c) => isVisible(c.id));
-
-  const toggleAll = (checked: boolean) => {
+  const setVisible = (ids: string[], checked: boolean) => {
     const next: VisibilityState = { ...value };
-    toggleColumns.forEach((c) => {
-      next[c.id] = checked;
+    ids.forEach((id) => {
+      next[id] = checked;
     });
     onChange(next);
   };
+
+  const durum = (ids: string[]): boolean | "indeterminate" => {
+    const gorunen = ids.filter(isVisible).length;
+    if (gorunen === ids.length) return true;
+    return gorunen === 0 ? false : "indeterminate";
+  };
+
+  const hepsiGorunur = tumIdler.every(isVisible);
 
   return (
     <DropdownMenu>
@@ -79,13 +101,13 @@ export function CustomColumnVisibility<TData>({
           <Columns3 className="size-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="max-h-[70svh] w-56 overflow-y-auto">
         <DropdownMenuLabel>Görünür Kolonlar</DropdownMenuLabel>
         <DropdownMenuSeparator />
 
         <DropdownMenuCheckboxItem
           checked={hepsiGorunur}
-          onCheckedChange={(checked) => toggleAll(!!checked)}
+          onCheckedChange={(checked) => setVisible(tumIdler, !!checked)}
           onSelect={(e) => e.preventDefault()}
           className="font-medium"
         >
@@ -94,11 +116,12 @@ export function CustomColumnVisibility<TData>({
 
         <DropdownMenuSeparator />
 
-        {toggleColumns.map(({ id, label }) => (
+        {toggleItems.map(({ key, label, ids }) => (
           <DropdownMenuCheckboxItem
-            key={id}
-            checked={isVisible(id)}
-            onCheckedChange={(checked) => toggle(id, !!checked)}
+            key={key}
+            checked={durum(ids)}
+            // Kısmen açık grup tıklanınca hepsi açılır
+            onCheckedChange={() => setVisible(ids, durum(ids) !== true)}
             onSelect={(e) => e.preventDefault()}
           >
             {label}
