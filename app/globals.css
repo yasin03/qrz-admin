@@ -261,3 +261,24 @@
     animation: none;
   }
 }
+
+/* Login sayfası: yavaş süzülen kartlar */
+@keyframes float-a {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(4px, -7px); }
+}
+@keyframes float-b {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(-6px, 4px); }
+  66% { transform: translate(3px, 7px); }
+}
+@keyframes float-c {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-5px, -6px); }
+}
+.animate-float-c { animation: float-c 8s ease-in-out infinite; }
+.animate-float-a { animation: float-a 7s ease-in-out infinite; }
+.animate-float-b { animation: float-b 9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-a, .animate-float-b, .animate-float-c { animation: none; }
+}

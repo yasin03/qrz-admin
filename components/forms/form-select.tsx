@@ -34,6 +34,8 @@ type FormSelectProps<T extends FieldValues> = {
    */
   vertical?: boolean;
   className?: string;
+  /** SelectTrigger'a eklenen sınıflar (ör. yükseklik). */
+  triggerClassName?: string;
   /**
    * true verilirse hiçbir şey render edilmez. Alan forma kayıtlı kalır,
    * değeri korunur — sadece görünmez (örn. başka bir alana bağlı koşullu
@@ -61,6 +63,7 @@ export function FormSelect<T extends FieldValues>({
   labelKey = "label",
   vertical = true,
   className,
+  triggerClassName,
   hidden,
   onValueChange,
 }: FormSelectProps<T>) {
@@ -106,7 +109,10 @@ export function FormSelect<T extends FieldValues>({
                 açılan listede görünür. Kayabilmesi, üst grid/flex'lerin de
                 daralabilmesini sağlıyor (nowrap metin onları da genişletiyordu). */}
             <SelectTrigger
-              className="h-auto! min-h-8 w-full min-w-0 py-1.5 text-left whitespace-normal"
+              className={cn(
+                "h-auto! min-h-8 w-full min-w-0 py-1.5 text-left whitespace-normal",
+                triggerClassName,
+              )}
               title={selectedLabel}
             >
               <SelectValue

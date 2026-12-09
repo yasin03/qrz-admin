@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Controller, Control, FieldPath, FieldValues } from "react-hook-form";
 
 import { cn } from "@/lib/utils";
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 type FormCheckboxProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
-  label: string;
+  label: ReactNode;
   disabled?: boolean;
   className?: string;
 };
