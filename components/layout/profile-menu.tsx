@@ -3,10 +3,8 @@
 import { useState } from "react";
 import {
   Building,
-  Building2,
   ChevronDown,
   ContactRound,
-  LifeBuoy,
   LogOut,
   MessageCircleQuestion,
   SlidersHorizontal,
@@ -27,6 +25,7 @@ import {
 import { logout } from "@/modules/core/services/auth";
 import { useAuthStore, useHasRole } from "@/stores/auth-store";
 import { KULLANICI_TIPI } from "@/lib/roles";
+import { ThemeSubmenu } from "./theme-submenu";
 
 const ProfileMenu = () => {
   const router = useRouter();
@@ -71,6 +70,7 @@ const ProfileMenu = () => {
           <User />
           Profil Bilgileri
         </DropdownMenuItem>
+        <ThemeSubmenu />
 
         {!isPersonel && (
           <>
@@ -109,8 +109,7 @@ const ProfileMenu = () => {
 
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          variant="destructive"
-          className="bg-destructive/10 font-medium focus:bg-destructive/15 dark:bg-destructive/15 dark:focus:bg-destructive/25"
+          variant="danger"
           disabled={isLoggingOut}
           onClick={handleLogout}
         >

@@ -6,8 +6,7 @@ import { HeaderTooltip } from "./header-tooltip";
 import HeaderCompany from "./header-company";
 import ProfileMenu from "./profile-menu";
 import { ModuleSwitcher } from "./module-switcher";
-import { ThemeToggle } from "./theme-toggle";
-import { useAuthHasHydrated, useHasRole } from "@/stores/auth-store";
+import { useHasRole } from "@/stores/auth-store";
 import { KULLANICI_TIPI } from "@/lib/roles";
 import { HeaderCalendar } from "./header-calendar";
 
@@ -39,7 +38,6 @@ export function Header({ onToggleSidebar }: HeaderProps) {
       <div className="flex items-center gap-2">
         <HeaderCalendar />
 
-        <ThemeToggle />
         {!isPersonel && (
           <HeaderTooltip label="Yardım & Destek">
             <Button

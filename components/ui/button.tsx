@@ -76,7 +76,7 @@ const buttonVariants = cva(
         variant: "primary",
         appearance: "outline",
         class:
-          "border-primary/40 text-blue-800 hover:bg-blue-700/10 dark:text-primary dark:hover:bg-primary/10",
+          "border-primary/40 text-primary-soft-foreground hover:bg-primary-soft/10",
       },
       {
         variant: "secondary",
@@ -142,7 +142,7 @@ const buttonVariants = cva(
         variant: "primary",
         appearance: "soft",
         class:
-          "border-blue-500 bg-blue-500/10 text-blue-800 hover:bg-blue-700/15 dark:bg-primary/10 dark:text-primary dark:hover:bg-primary/20",
+          "border-primary-soft bg-primary-soft/10 text-primary-soft-foreground hover:bg-primary-soft/15 dark:hover:bg-primary-soft/20",
       },
       {
         variant: "secondary",

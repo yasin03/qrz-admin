@@ -61,6 +61,35 @@ function DropdownMenuGroup({
   );
 }
 
+/*
+ * Menü öğesi renkleri. "destructive" sadece kırmızı metindir (zeminsiz);
+ * diğerleri "soft" görünümdür: açık tonlu zemin + renkli metin/ikon.
+ * Açık modda success/warning token'ları açık zeminde okunmayacak kadar
+ * parlak olduğu için metin bir ton koyu palet rengiyle verilir.
+ */
+const MENU_ITEM_VARYANT = {
+  default:
+    "focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground",
+  destructive:
+    "text-destructive *:[svg]:text-destructive focus:bg-destructive/10 focus:text-destructive dark:focus:bg-destructive/20",
+  /** Mavi; seçili tema paletini izler (Varsayılan'da mavi). */
+  info: "bg-primary-soft/10 font-medium text-primary-soft-foreground *:[svg]:text-primary-soft-foreground focus:bg-primary-soft/15 focus:text-primary-soft-foreground dark:focus:bg-primary-soft/20",
+  /** Yeşil */
+  success:
+    "bg-success/10 font-medium text-green-700 *:[svg]:text-green-700 focus:bg-success/15 focus:text-green-700 dark:bg-success/15 dark:text-success dark:*:[svg]:text-success dark:focus:bg-success/25 dark:focus:text-success",
+  /** Turuncu */
+  warning:
+    "bg-warning/15 font-medium text-amber-700 *:[svg]:text-amber-700 focus:bg-warning/25 focus:text-amber-700 dark:text-warning dark:*:[svg]:text-warning dark:focus:text-warning",
+  /** Kırmızı */
+  danger:
+    "bg-destructive/10 font-medium text-destructive *:[svg]:text-destructive focus:bg-destructive/15 focus:text-destructive dark:bg-destructive/15 dark:focus:bg-destructive/25",
+  /** Gri */
+  muted:
+    "bg-muted font-medium text-foreground *:[svg]:text-muted-foreground focus:bg-muted/70 focus:text-foreground dark:bg-muted/70 dark:focus:bg-muted",
+} as const;
+
+export type DropdownMenuItemVariant = keyof typeof MENU_ITEM_VARYANT;
+
 function DropdownMenuItem({
   className,
   inset,
@@ -68,7 +97,7 @@ function DropdownMenuItem({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
   inset?: boolean;
-  variant?: "default" | "destructive" | "info";
+  variant?: DropdownMenuItemVariant;
 }) {
   return (
     <DropdownMenuPrimitive.Item
@@ -76,7 +105,8 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-md p-2 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:not-data-[variant=info]:focus:**:text-accent-foreground data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[variant=destructive]:*:[svg]:text-destructive data-[variant=info]:bg-blue-500/10 data-[variant=info]:font-medium data-[variant=info]:text-blue-800 data-[variant=info]:focus:bg-blue-700/15 data-[variant=info]:focus:text-blue-800 data-[variant=info]:*:[svg]:text-blue-800 dark:data-[variant=info]:bg-primary/10 dark:data-[variant=info]:text-primary dark:data-[variant=info]:focus:bg-primary/20 dark:data-[variant=info]:focus:text-primary dark:data-[variant=info]:*:[svg]:text-primary",
+        "group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-md p-2 text-sm outline-hidden select-none data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        MENU_ITEM_VARYANT[variant],
         className,
       )}
       {...props}
