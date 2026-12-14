@@ -1,19 +1,25 @@
 // app/(dashboard)/kurumsal/subeler/[idSube]/page.tsx
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Loader2, Network, Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { FormSubmitButton } from "@/components/forms";
 
-import { useSubeDetay, useUpdateSube } from "@/modules/core/hooks/use-kurumsal-data";
+import { useBolumler, useSubeDetay, useUpdateSube } from "@/modules/core/hooks/use-kurumsal-data";
 import { subeSchema, SubeForm } from "@/modules/core/schemas/kurumsal/sube.schema";
-import { SubeFormFields } from "@/modules/core/components/kurumsal/sube/SubeFormFields";
+import {
+  SUBE_FORM_BOLUMLERI,
+  SubeBolumleri,
+  ilkHataliSubeBolumu,
+} from "@/modules/core/components/kurumsal/sube/SubeBolumleri";
+import Bolum from "@/modules/core/components/kurumsal/bolum/Bolum";
+import { useSectionParam } from "@/components/customs/SectionLayout";
 
 // Bkz. SubeEkle.tsx — formda gösterilmeyen proc alanları için aynı varsayılanlar.
 const ADVANCED_DEFAULTS = {
@@ -100,13 +106,19 @@ const DEFAULT_VALUES: SubeForm = {
   AdresKodu: "",
 };
 
-export default function SubeDetayPage() {
+function SubeDetay() {
   const params = useParams<{ idSube: string }>();
   const router = useRouter();
   const idSube = Number(params.idSube);
 
   const { data: sube, isLoading, isError } = useSubeDetay(idSube);
   const { mutateAsync: updateSube, isPending } = useUpdateSube();
+
+  const { data: bolumler = [] } = useBolumler(idSube);
+  const [active, setActive] = useSectionParam(
+    [...SUBE_FORM_BOLUMLERI, "bolumler"],
+    "temel",
+  );
 
   const form = useForm<SubeForm>({
     resolver: zodResolver(subeSchema),
@@ -190,7 +202,7 @@ export default function SubeDetayPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Button
           variant="secondary"
@@ -202,28 +214,58 @@ export default function SubeDetayPage() {
           <ArrowLeft className="size-4" />
         </Button>
         <div>
-          <h1 className="text-lg font-semibold text-foreground">
-            {sube.SubeAdi}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Şube bilgilerini görüntüle ve düzenle
-          </p>
+          <h1 className="text-xl font-bold sm:text-2xl">Şube Yönetim Sayfası</h1>
+          <p className="text-sm text-muted-foreground">{sube.SubeAdi}</p>
         </div>
       </div>
 
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-6 rounded-xl border border-border bg-card p-5"
-      >
-        <SubeFormFields control={form.control} setValue={form.setValue}/>
-
-        <div className="flex justify-end border-t border-border pt-4">
+      <SubeBolumleri
+        control={form.control}
+        setValue={form.setValue}
+        header={{
+          title: sube.SubeAdi,
+          subtitle: `Bağlı Bölüm (${bolumler.length})`,
+        }}
+        active={active}
+        onChange={setActive}
+        formWrapper={(children) => (
+          <form
+            onSubmit={form.handleSubmit(onSubmit, (errors) => {
+              const bolum = ilkHataliSubeBolumu(errors);
+              if (bolum) setActive(bolum);
+            })}
+          >
+            {children}
+          </form>
+        )}
+        footer={
           <FormSubmitButton loading={isPending}>
             <Save className="size-4" />
             Kaydet
           </FormSubmitButton>
-        </div>
-      </form>
+        }
+        extraItems={[
+          {
+            key: "bolumler",
+            label: "Bağlı Bölümler",
+            icon: Network,
+            badge: bolumler.length,
+            title: "Bağlı Bölümler",
+            description: "Şubeye bağlı bölümler",
+            formless: true,
+            content: <Bolum idSube={idSube} />,
+          },
+        ]}
+      />
     </div>
+  );
+}
+
+export default function SubeDetayPage() {
+  // useSectionParam useSearchParams kullandığı için Suspense gerekir.
+  return (
+    <Suspense fallback={null}>
+      <SubeDetay />
+    </Suspense>
   );
 }

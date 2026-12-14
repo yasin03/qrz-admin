@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
@@ -9,7 +9,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -20,7 +19,7 @@ import { FormSubmitButton } from "@/components/forms";
 import { useCreateBolum, useUpdateBolum } from "@/modules/core/hooks/use-kurumsal-data";
 import { BolumType } from "@/modules/core/types/kurumsal/bolum";
 import { BolumForm, bolumSchema } from "@/modules/core/schemas/kurumsal/bolum.schema";
-import { BolumFormFields } from "./BolumFormFields";
+import { BolumBolumleri } from "./BolumBolumleri";
 
 const DEFAULT_VALUES: BolumForm = {
   BolumAdi: "",
@@ -45,6 +44,8 @@ export default function BolumEkle({
     resolver: zodResolver(bolumSchema),
     defaultValues: DEFAULT_VALUES,
   });
+
+  const bolumAdi = useWatch({ control: form.control, name: "BolumAdi" });
 
   const { mutateAsync: createBolum, isPending: isCreating } = useCreateBolum();
   const { mutateAsync: updateBolum, isPending: isUpdating } = useUpdateBolum();
@@ -97,7 +98,7 @@ export default function BolumEkle({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="max-h-[95svh] sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>
             {isEditMode ? "Bölümü Düzenle" : "Yeni Bölüm"}
@@ -105,21 +106,26 @@ export default function BolumEkle({
           <DialogDescription>Bölüm bilgilerini giriniz.</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <BolumFormFields control={form.control} />
-
-          <DialogFooter>
-            <Button
-              type="button"
-              appearance="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              İptal
-            </Button>
-
-            <FormSubmitButton loading={isPending} />
-          </DialogFooter>
-        </form>
+        <BolumBolumleri
+          control={form.control}
+          header={{ title: bolumAdi || "Yeni Bölüm" }}
+          fixedHeight
+          formWrapper={(children) => (
+            <form onSubmit={form.handleSubmit(onSubmit)}>{children}</form>
+          )}
+          footer={
+            <>
+              <Button
+                type="button"
+                appearance="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                İptal
+              </Button>
+              <FormSubmitButton loading={isPending} />
+            </>
+          }
+        />
       </DialogContent>
     </Dialog>
   );

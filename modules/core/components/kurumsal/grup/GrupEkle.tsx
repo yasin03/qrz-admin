@@ -16,12 +16,8 @@ import {
 
 import { Button } from "@/components/ui/button";
 
-import {
-  FormInput,
-  FormSelect,
-  FormSubmitButton,
-  FormSwitch,
-} from "@/components/forms";
+import { FormSubmitButton } from "@/components/forms";
+import { GrupFormFields } from "./GrupFormFields";
 
 import {
   createGrupSchema,
@@ -131,48 +127,7 @@ export default function GrupEkle({ open, onOpenChange, grup }: Props) {
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <FormInput
-            control={form.control}
-            name="GurupAdi"
-            label="Grup Adı"
-            required
-            placeholder="Grup adını giriniz"
-          />
-
-          <FormInput
-            control={form.control}
-            name="YetkiliKisi"
-            label="Yetkili Kişi"
-            required
-            placeholder="Yetkili kişi"
-          />
-
-          <FormInput
-            control={form.control}
-            name="Tel"
-            label="Telefon"
-            placeholder="5xx xxx xx xx"
-            format="tel"
-          />
-
-          <FormInput
-            control={form.control}
-            name="IsTel"
-            label="İş Telefonu"
-            placeholder="xxx xxx xx xx"
-            format="tel"
-          />
-
-          <FormSwitch control={form.control} name="Durum" label="Durum" />
-
-          {/* UPDATE_GRUP proc'u bu alanı desteklemiyor, sadece ekleme modunda göster */}
-          {!isEditMode && (
-            <FormSwitch
-              control={form.control}
-              name="SadeceSirketYetkisi"
-              label="Sadece şirket yetkisi"
-            />
-          )}
+          <GrupFormFields control={form.control} isEditMode={isEditMode} />
 
           <DialogFooter>
             <Button

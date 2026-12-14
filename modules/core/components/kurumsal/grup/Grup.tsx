@@ -29,6 +29,7 @@ import { GrupFilters, GrupType } from "@/modules/core/types/kurumsal/grup";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/customs/ConfirmDialog";
 import { Input } from "@/components/ui/input";
 import { useRole } from "@/stores/auth-store";
@@ -67,9 +68,7 @@ export default function Grup() {
 
   const [secilenGrup, setSecilenGrup] = useState<GrupType | null>(null);
   const [silinecekGrup, setSilinecekGrup] = useState<GrupType | null>(null);
-  const [duzenlenecekGrup, setDuzenlenecekGrup] = useState<GrupType | null>(
-    null,
-  );
+  const router = useRouter();
   const [searchText, setSearchText] = useState<string>("");
   const [filters, setFilters] = useState<GrupFilters>(INITIAL_FILTERS);
   const [columnVisibility, setColumnVisibility] =
@@ -101,10 +100,8 @@ export default function Grup() {
   );
   const handleFilterReset = useCallback(() => setFilters(INITIAL_FILTERS), []);
 
-  const handleEdit = (grup: GrupType) => {
-    setDuzenlenecekGrup(grup);
-    setOpenGrup(true);
-  };
+  const handleEdit = (grup: GrupType) =>
+    router.push(`/kurumsal/gruplar/${grup.IDGurup}`);
 
   const handleEkleSirket = (grup: GrupType) => {
     setSecilenGrup(grup);
@@ -299,17 +296,14 @@ export default function Grup() {
           columns={columns}
           columnVisibilityValue={columnVisibility}
           onColumnVisibilityValueChange={setColumnVisibility}
+          onRowClick={(row) => router.push(`/kurumsal/gruplar/${row.IDGurup}`)}
           expandable
           expandedRowContent={(row) => (
             <Sirket idGurup={row.original.IDGurup} />
           )}
         />
       </div>
-      <GrupEkle
-        open={openGrup}
-        onOpenChange={setOpenGrup}
-        grup={duzenlenecekGrup}
-      />
+      <GrupEkle open={openGrup} onOpenChange={setOpenGrup} />
 
       <SirketEkle
         open={!!secilenGrup}

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
@@ -9,7 +9,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -20,7 +19,7 @@ import { FormSubmitButton } from "@/components/forms";
 import { useCreateSirket, useUpdateSirket } from "@/modules/core/hooks/use-kurumsal-data";
 import { sirketSchema, SirketForm } from "@/modules/core/schemas/kurumsal/sirket.schema";
 import { SirketType } from "@/modules/core/types/kurumsal/sirket";
-import { SirketFormFields } from "./SirketFormFields";
+import { SirketBolumleri, ilkHataliBolum } from "./SirketBolumleri";
 import { format } from "date-fns";
 
 const DEFAULT_VALUES: SirketForm = {
@@ -80,11 +79,22 @@ export default function SirketEkle({
   sirket,
 }: Props) {
   const isEditMode = !!sirket;
+  const [active, setActive] = useState("temel");
+
+  // Modal yeniden açılınca ilk bölümden başla (effect yerine render sırasında
+  // "önceki değer" kalıbı — react-hooks/set-state-in-effect kuralı).
+  const [oncekiOpen, setOncekiOpen] = useState(open);
+  if (oncekiOpen !== open) {
+    setOncekiOpen(open);
+    if (open) setActive("temel");
+  }
 
   const form = useForm<SirketForm>({
     resolver: zodResolver(sirketSchema),
     defaultValues: DEFAULT_VALUES,
   });
+
+  const sirketAdi = useWatch({ control: form.control, name: "SirketAdi" });
 
   const { mutateAsync: createSirket, isPending: isCreating } =
     useCreateSirket();
@@ -176,7 +186,7 @@ export default function SirketEkle({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>
             {isEditMode ? "Şirketi Düzenle" : "Yeni Şirket"}
@@ -184,21 +194,36 @@ export default function SirketEkle({
           <DialogDescription>Şirket bilgilerini giriniz.</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <SirketFormFields control={form.control} setValue={form.setValue} />
-
-          <DialogFooter>
-            <Button
-              type="button"
-              appearance="outline"
-              onClick={() => onOpenChange(false)}
+        <SirketBolumleri
+          control={form.control}
+          setValue={form.setValue}
+          header={{ title: sirketAdi || "Yeni Şirket" }}
+          fixedHeight
+          active={active}
+          onChange={setActive}
+          formWrapper={(children) => (
+            <form
+              onSubmit={form.handleSubmit(onSubmit, (errors) => {
+                const bolum = ilkHataliBolum(errors);
+                if (bolum) setActive(bolum);
+              })}
             >
-              İptal
-            </Button>
-
-            <FormSubmitButton loading={isPending} />
-          </DialogFooter>
-        </form>
+              {children}
+            </form>
+          )}
+          footer={
+            <>
+              <Button
+                type="button"
+                appearance="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                İptal
+              </Button>
+              <FormSubmitButton loading={isPending} />
+            </>
+          }
+        />
       </DialogContent>
     </Dialog>
   );

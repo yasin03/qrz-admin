@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ListTree, ShieldCheck } from "lucide-react";
+import { ListTree, ShieldCheck } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Tooltip,
@@ -13,11 +13,6 @@ import { cn } from "@/lib/utils";
 
 // Yeni ayar sayfaları buraya eklenir.
 const NAV_ITEMS = [
-  {
-    href: "/ayarlar/sirket-bilgileri",
-    label: "Şirket Bilgileri",
-    icon: Building2,
-  },
   {
     href: "/ayarlar/yetki-ayarlari",
     label: "Yetki Ayarları",

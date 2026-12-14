@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 const Page = () => {
-  redirect("/ayarlar/sirket-bilgileri");
+  redirect("/ayarlar/yetki-ayarlari");
 };
 
 export default Page;

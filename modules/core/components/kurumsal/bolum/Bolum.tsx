@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Pencil, Power, Trash2, Loader2, Search, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 import { useBolumler, useDeleteBolum } from "@/modules/core/hooks/use-kurumsal-data";
 import { CustomDataTable } from "@/components/customs/CustomDataTable";
@@ -30,9 +31,10 @@ export default function Bolum({ idSube }: BolumProps) {
   const deleteBolum = useDeleteBolum();
   const [silinecekBolum, setSilinecekBolum] = useState<BolumType | null>(null);
   const [openBolumEkle, setOpenBolumEkle] = useState(false);
-  const [duzenlenecekBolum, setDuzenlenecekBolum] = useState<BolumType | null>(
-    null,
-  );
+  const router = useRouter();
+  // Bölüm detayında şube bilgisi yok (bölüm detay SP'si bulunmuyor); bu yüzden ?sube= ile taşınır.
+  const bolumeGit = (bolum: BolumType) =>
+    router.push(`/kurumsal/bolumler/${bolum.IDBolum}?sube=${bolum.IDSube}`);
   const [searchText, setSearchText] = useState<string>("");
 
   const filteredBolumler = useMemo(() => {
@@ -83,7 +85,7 @@ export default function Bolum({ idSube }: BolumProps) {
                 {
                   label: "Düzenle",
                   icon: Pencil,
-                  onClick: (r) => setDuzenlenecekBolum(r),
+                  onClick: (r) => bolumeGit(r),
                 },
                 { divider: true },
                 {
@@ -155,7 +157,7 @@ export default function Bolum({ idSube }: BolumProps) {
       <CustomDataTable
         data={filteredBolumler}
         columns={columns}
-        onRowClick={(row) => setDuzenlenecekBolum(row)}
+        onRowClick={(row) => bolumeGit(row)}
         pagination={false}
       />
 
@@ -163,13 +165,6 @@ export default function Bolum({ idSube }: BolumProps) {
         open={openBolumEkle}
         onOpenChange={setOpenBolumEkle}
         idSube={idSube}
-      />
-
-      <BolumEkle
-        open={!!duzenlenecekBolum}
-        onOpenChange={(open) => !open && setDuzenlenecekBolum(null)}
-        idSube={idSube}
-        bolum={duzenlenecekBolum}
       />
 
       <ConfirmDialog
