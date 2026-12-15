@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Plus, ShieldUser, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/customs/ConfirmDialog";
 import { FormInput, FormSelect } from "@/components/forms";
@@ -19,7 +19,6 @@ import {
   SelectKullaniciResponseType,
   SelectKullaniciYetkiResponseType,
 } from "@/modules/core/types/kullanici";
-import { Card, CardHeader } from "@/components/ui/card";
 
 // Kullanıcı düzenleme modalının alt bölümü olarak kullanılıyor
 // (KullaniciEkle). Kendi <form>'u olduğu için üstteki formun DIŞINDA
@@ -186,17 +185,8 @@ const KullaniciYetkileri = ({ open, kullanici }: Props) => {
   };
 
   return (
-    <Card className="shadow-lg my-4 p-0">
-      <CardHeader className="bg-gray-100 dark:bg-gray-700 p-2 px-4">
-        <ShieldUser />
-        <h3 className="text-sm font-semibold text-foreground">
-          Kullanıcı Yetki Alanları
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          Kullanıcının erişebileceği grup, şirket ve şubeleri seçerek yetkilerini tanımlayabilirsiniz.
-        </p>
-      </CardHeader>
-      <div className="p-4">
+    <div>
+      <div>
         {/* Yeni yetki alanı */}
         <form
           onSubmit={form.handleSubmit(handleEkle)}
@@ -324,7 +314,7 @@ const KullaniciYetkileri = ({ open, kullanici }: Props) => {
         isLoading={deleteYetki.isPending}
         onConfirm={handleSilConfirm}
       />
-    </Card>
+    </div>
   );
 };
 

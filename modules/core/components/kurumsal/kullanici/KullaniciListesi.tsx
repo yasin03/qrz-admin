@@ -163,14 +163,21 @@ const KullaniciListesi = () => {
     },
     {
       accessorKey: "Ad",
-      header: `Ad Soyad\nE-posta`,
+      header: "Ad Soyad",
+      size: 260,
       cell: ({ row }) => (
-        <span className="flex flex-col gap-0.5">
-          <span>{row.original.Ad || "-"}</span>
-          <span className="text-sm text-gray-400 ">
-            {row.original.Email || "-"}
+        // Uzun e-postalar yan sütuna taşmasın diye truncate (tam değer title'da)
+        <div className="flex min-w-0 max-w-60 flex-col gap-0.5 leading-tight">
+          <span className="truncate font-medium">
+            {row.original.Ad || "-"}
           </span>
-        </span>
+          <span
+            className="truncate text-xs text-muted-foreground"
+            title={row.original.Email || undefined}
+          >
+            {row.original.Email || "E-posta yok"}
+          </span>
+        </div>
       ),
     },
     {
