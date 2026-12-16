@@ -11,12 +11,14 @@ import type {
   CrmTahsilatRow,
   EkstreHareket,
   EkstreHesap,
+  EkstrePdfVeri,
   DbId,
   OdemeDurumu,
   TahsilatOdemeSekli,
   TahsilatTip,
 } from "@/modules/crm/types/finans";
-import { gunFormat, yuvarla } from "@/modules/crm/lib/teklif";
+import { gunFormat, paraFormat, pdfDosyaAdi, pdfKisi, yuvarla, type PdfKisi } from "@/modules/crm/lib/teklif";
+import type { BelgePdfKisiEk } from "@/modules/crm/types/teklif";
 
 /* ------------------------------------------------------------------ */
 /* Etiketler / seçenekler                                              */
@@ -295,4 +297,53 @@ export function hesapEkstresi(
   return hesaplar.sort((a, b) =>
     a.ParaBirimi === "TRY" ? -1 : b.ParaBirimi === "TRY" ? 1 : a.ParaBirimi.localeCompare(b.ParaBirimi),
   );
+}
+
+/**
+ * Hesap ekstresi PDF verisi. Ekran (HesapEkstresiDialog) ve sunucu (e-posta
+ * eki) aynı fonksiyonu kullanır; böylece müşteriye giden ekstre önizlemedekiyle
+ * aynı olur.
+ * @param kisi Kişi kaydı bulunamazsa (ör. pasif kişi) sadece `ad` yazılır.
+ * @param tarih Ekstrenin düzenlendiği gün, "yyyy-MM-dd".
+ */
+export function ekstrePdfVerisi(g: {
+  kisi: PdfKisi | null | undefined;
+  kisiEk: BelgePdfKisiEk | null | undefined;
+  ad: string | null | undefined;
+  satislar: CrmFinansSatisRow[];
+  tahsilatlar: CrmTahsilatRow[];
+  aralik: { Baslangic: string; Bitis: string };
+  tarih: string;
+}): EkstrePdfVeri {
+  return {
+    Kisi: pdfKisi(g.kisi, g.kisiEk, g.ad),
+    Donem: ekstreDonemMetni(g.aralik),
+    DevredenVar: !!g.aralik.Baslangic,
+    Tarih: g.tarih,
+    Hesaplar: hesapEkstresi(g.satislar, g.tahsilatlar, g.aralik),
+  };
+}
+
+/** Dosya adında Türkçe harf / boşluk kalmasın: "Ahmet Yılmaz" → "Ahmet-Yilmaz". */
+const dosyaParcasi = (s: string) =>
+  s
+    .replace(/[ıİ]/g, (c) => (c === "ı" ? "i" : "I"))
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\w-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** "Hesap-Ekstresi-Ahmet-Yilmaz-2026-12-16.pdf" */
+export const ekstrePdfDosyaAdi = (kisiAdi: string | null | undefined, tarih: string) =>
+  pdfDosyaAdi("Hesap-Ekstresi", `${dosyaParcasi(kisiAdi ?? "") || "musteri"}-${tarih}`);
+
+/** Bakiye özeti (e-posta metni): "12.500,00 ₺ (Borç) · 300,00 $ (Alacak)"; hareket yoksa "0,00 ₺". */
+export function ekstreBakiyeMetni(hesaplar: EkstreHesap[]) {
+  if (!hesaplar.length) return paraFormat(0, "TRY");
+  return hesaplar
+    .map((h) => {
+      const yon = h.Bakiye > 0 ? " (Borç)" : h.Bakiye < 0 ? " (Alacak)" : "";
+      return `${paraFormat(Math.abs(h.Bakiye), h.ParaBirimi)}${yon}`;
+    })
+    .join(" · ");
 }

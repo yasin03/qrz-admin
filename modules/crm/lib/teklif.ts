@@ -65,6 +65,12 @@ export const paraFormat = (v: number | null | undefined, pb: TeklifParaBirimi | 
 export const teklifIzin = {
   duzenle: (d: TeklifDurum) => d === 0,
   gonder: (d: TeklifDurum) => d === 0,
+  /**
+   * E-postayla gönder: taslak (gönderince Gönderildi olur), gönderilmiş ve kabul
+   * edilmiş (tekrar gönderim, durum değişmez). Red / iptal / eski sürüm gönderilmez.
+   * Sunucudaki kontrolle aynı tutulmalı (modules/crm/eposta/teklif.ts).
+   */
+  eposta: (d: TeklifDurum) => d === 0 || d === 1 || d === 2,
   kabul: (d: TeklifDurum) => d === 1,
   red: (d: TeklifDurum) => d === 1,
   iptal: (d: TeklifDurum) => d === 0 || d === 1,
@@ -348,6 +354,28 @@ export const pdfKisi = (
   VergiNo: ek?.VergiNo || null,
   TcKimlikNo: ek?.TcKimlikNo || null,
 });
+
+/** "034" ile "34" aynı il kodu sayılsın. */
+const ayniIl = (a: string | null | undefined, b: string | null | undefined) =>
+  !!a?.trim() && !!b?.trim() && Number(a.trim()) === Number(b.trim());
+
+/**
+ * PDF'teki müşteri bilgisinin teklif / satış view'inde olmayan kısmı, kişi
+ * kaydından: adres + il adı ("Kasımpaşa Mah. ..., Afyonkarahisar"), vergi no,
+ * TC kimlik no. Ekran (useBelgePdfKisiEk) ve sunucu (e-posta eki) ortak kullanır.
+ */
+export function belgePdfKisiEk(
+  kisi: Pick<CrmKisiRow, "Adres" | "IlKodu" | "VergiNo" | "TcKimlikNo"> | null | undefined,
+  iller: { IlKodu: string | null; IlAdi: string | null }[] | null | undefined,
+): BelgePdfKisiEk | null {
+  if (!kisi) return null;
+  const il = iller?.find((x) => ayniIl(x.IlKodu, kisi.IlKodu))?.IlAdi?.trim();
+  return {
+    Adres: [kisi.Adres?.trim(), il].filter(Boolean).join(", ") || null,
+    VergiNo: kisi.VergiNo?.trim() || null,
+    TcKimlikNo: kisi.TcKimlikNo?.trim() || null,
+  };
+}
 
 /** Belgenin "Bilgiler" satırındaki ortak alanlar: konu, para birimi, (TL dışında) kur. */
 export function belgeTemelBilgileri(v: { Konu: string; ParaBirimi: TeklifParaBirimi; Kur: number }): BelgePdfAlan[] {

@@ -256,7 +256,7 @@ export function iptalFormdanIade(f: SatisIptalForm, IDCrmSatis: DbId): CrmTahsil
 }
 
 /* ------------------------------------------------------------------ */
-/* PDF verisi (teklif ile aynı şablon, lib/teklif-pdf.tsx)             */
+/* PDF verisi (teklif ile aynı şablon, lib/belge-pdf.tsx)              */
 /* ------------------------------------------------------------------ */
 
 /**

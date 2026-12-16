@@ -8,6 +8,7 @@ import {
 } from "@/modules/crm/hooks/use-kisiler";
 import { useIller } from "@/modules/core/hooks/use-il-ilce-vergi-data";
 import { kisiAdi } from "@/modules/crm/lib/kisiler";
+import { belgePdfKisiEk } from "@/modules/crm/lib/teklif";
 import { teklifService } from "@/modules/crm/services/teklif.service";
 import type {
   DbId,
@@ -98,27 +99,14 @@ export function useTeklifKisi(IDCrmKisi: string | null | undefined, enabled = tr
   }, [IDCrmKisi, kontaklar, musteriler]);
 }
 
-/** "034" ile "34" aynı il kodu sayılsın. */
-const ayniIl = (a: string | null | undefined, b: string | null | undefined) =>
-  !!a?.trim() && !!b?.trim() && Number(a.trim()) === Number(b.trim());
-
 /**
  * Teklif PDF'indeki müşteri bilgisinin teklif view'inde olmayan kısmı, kişi
- * listesinden: adres + il adı ("Kasımpaşa Mah. ..., Afyonkarahisar"), vergi no,
- * TC kimlik no. Kişi bulunamazsa null.
+ * listesinden (lib/teklif → belgePdfKisiEk). Kişi bulunamazsa null.
  */
 export function useBelgePdfKisiEk(IDCrmKisi: string | null | undefined, enabled = true): BelgePdfKisiEk | null {
   const kisi = useTeklifKisi(IDCrmKisi, enabled);
   const { data: iller } = useIller();
-  return useMemo(() => {
-    if (!kisi) return null;
-    const il = iller?.find((x) => ayniIl(x.IlKodu, kisi.IlKodu))?.IlAdi?.trim();
-    return {
-      Adres: [kisi.Adres?.trim(), il].filter(Boolean).join(", ") || null,
-      VergiNo: kisi.VergiNo?.trim() || null,
-      TcKimlikNo: kisi.TcKimlikNo?.trim() || null,
-    };
-  }, [kisi, iller]);
+  return useMemo(() => belgePdfKisiEk(kisi, iller), [kisi, iller]);
 }
 
 /* ------------------------------------------------------------------ */

@@ -25,6 +25,7 @@ import { TeklifDrawer } from "./TeklifDrawer";
 import { BOS_TEKLIF_FILTRELERI, TeklifFiltre, type TeklifFiltreleri } from "./TeklifFiltre";
 import { TeklifFormDialog, type TeklifFormModu } from "./TeklifFormDialog";
 import { TeklifIslemDialog, teklifSatirAksiyonlari, type TeklifIslem } from "./TeklifIslemDialog";
+import { TeklifEpostaDialog, type EpostaTeklif } from "./TeklifEpostaDialog";
 import { TeklifPdfDialog } from "./TeklifPdfDialog";
 
 const ARANAN_ALANLAR = ["TeklifNoTam", "KisiAdi", "Konu", "Ad"] as const;
@@ -58,6 +59,7 @@ const TekliflerPage = () => {
   const [formMod, setFormMod] = useState<TeklifFormModu | null>(null);
   const [islem, setIslem] = useState<TeklifIslem | null>(null);
   const [pdfID, setPdfID] = useState<DbId | null>(null);
+  const [epostaTeklif, setEpostaTeklif] = useState<EpostaTeklif | null>(null);
   const [seciliID, setSeciliID] = useSeciliTeklif();
 
   const filtrelenmis = useMemo(() => {
@@ -118,6 +120,7 @@ const TekliflerPage = () => {
             actions={teklifSatirAksiyonlari<TeklifRow>({
               onGoruntule: (t) => setSeciliID(t.IDCrmTeklif),
               onPdf: (t) => setPdfID(t.IDCrmTeklif),
+              onEposta: setEpostaTeklif,
               onDuzenle: (t) => setFormMod({ tip: "duzenle", IDCrmTeklif: t.IDCrmTeklif }),
               onIslem: (tip, t) => setIslem({ tip, teklif: t }),
             })}
@@ -262,9 +265,11 @@ const TekliflerPage = () => {
         onIslem={(tip, t) => setIslem({ tip, teklif: t })}
         onSec={(id) => setSeciliID(id)}
         onPdf={(t) => setPdfID(t.IDCrmTeklif)}
+        onEposta={setEpostaTeklif}
       />
 
       <TeklifPdfDialog IDCrmTeklif={pdfID} onOpenChange={(v) => !v && setPdfID(null)} />
+      <TeklifEpostaDialog teklif={epostaTeklif} onOpenChange={(v) => !v && setEpostaTeklif(null)} />
 
       <TeklifFormDialog
         open={!!formMod}

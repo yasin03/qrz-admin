@@ -13,6 +13,7 @@ import {
   FileText,
   HandCoins,
   Loader2,
+  Mail,
   Pencil,
   Printer,
   RotateCcw,
@@ -39,6 +40,8 @@ import {
 } from "@/modules/crm/lib/teklif";
 import type { DbId, TeklifDetay } from "@/modules/crm/types/teklif";
 
+import { EpostaGecmisi } from "@/modules/core/components/eposta/EpostaGecmisi";
+
 import { SatisFormDialog } from "../satislar/SatisFormDialog";
 import { KalemOzetTablosu } from "./KalemOzetTablosu";
 import type { TeklifIslemTipi } from "./TeklifIslemDialog";
@@ -54,6 +57,8 @@ type Props = {
   onSec: (IDCrmTeklif: DbId) => void;
   /** PDF önizleme dialog'unu açar. */
   onPdf: (t: TeklifDetay) => void;
+  /** E-postayla gönder penceresini açar. */
+  onEposta: (t: TeklifDetay) => void;
 };
 
 function Bilgi({ label, children }: { label: string; children: ReactNode }) {
@@ -67,7 +72,7 @@ function Bilgi({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Teklif detayı: bilgiler, kalemler, toplamlar, revizyon geçmişi ve durum işlemleri. */
-export function TeklifDrawer({ IDCrmTeklif, onOpenChange, onDuzenle, onIslem, onSec, onPdf }: Props) {
+export function TeklifDrawer({ IDCrmTeklif, onOpenChange, onDuzenle, onIslem, onSec, onPdf, onEposta }: Props) {
   const [pdfIslem, setPdfIslem] = useState<"indir" | "yazdir" | null>(null);
   const [satisFormu, setSatisFormu] = useState<TeklifDetay | null>(null);
   const router = useRouter();
@@ -142,8 +147,13 @@ export function TeklifDrawer({ IDCrmTeklif, onOpenChange, onDuzenle, onIslem, on
           </Button>
         )}
         {teklifIzin.gonder(t.Durum) && (
-          <Button onClick={() => onIslem("gonder", t)}>
+          <Button appearance="outline" onClick={() => onIslem("gonder", t)}>
             <Send /> Gönderildi İşaretle
+          </Button>
+        )}
+        {teklifIzin.eposta(t.Durum) && (
+          <Button onClick={() => onEposta(t)}>
+            <Mail /> E-postayla Gönder
           </Button>
         )}
         {/* Kabul edilen teklif bir kez satışa dönüştürülür; sonra satışa link. */}
@@ -259,6 +269,8 @@ export function TeklifDrawer({ IDCrmTeklif, onOpenChange, onDuzenle, onIslem, on
             </div>
 
             <TeklifToplamPaneli {...t} kdvDagilimi={kdvDagilimi} />
+
+            <EpostaGecmisi kaynak="CrmTeklif" kaynakId={t.IDCrmTeklif} />
 
             {t.Aciklama && (
               <div className="space-y-1">

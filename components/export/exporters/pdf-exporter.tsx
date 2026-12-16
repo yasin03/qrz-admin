@@ -1,4 +1,4 @@
-import { Document, Font, Page, View, Text, Image, StyleSheet, pdf } from "@react-pdf/renderer";
+import { Document, Page, View, Text, Image, StyleSheet, pdf } from "@react-pdf/renderer";
 import { CompanyInfo, getCompanyInfo, getLogoDataUri, getCompanyContactLine } from "@/lib/company";
 import {
   ExportAlign,
@@ -14,26 +14,10 @@ import {
 } from "@/components/export/types";
 import { getExportDateLabel } from "@/components/export/section-types";
 import { BORDER, MUTED, PRIMARY, PRIMARY_SOFT, ROW_ALT, TEXT } from "./export-theme";
+import { PDF_FONT_FAMILY, registerPdfFont } from "./pdf-font";
 
-// react-pdf'in gömülü Helvetica fontu Türkçe karakterleri (Ş, ğ, ı, İ...) ve ₺
-// simgesini içermiyor; bu yüzden public/fonts altındaki Roboto kaydediliyor.
-export const PDF_FONT_FAMILY = "Roboto";
-let isFontRegistered = false;
-
-export function registerPdfFont() {
-  if (isFontRegistered) return;
-  const origin = window.location.origin;
-  Font.register({
-    family: PDF_FONT_FAMILY,
-    fonts: [
-      { src: `${origin}/fonts/Roboto-Regular.ttf`, fontWeight: 400 },
-      { src: `${origin}/fonts/Roboto-Bold.ttf`, fontWeight: 700 },
-    ],
-  });
-  // Uzun kelimelerin tire ile bölünmesini engelle
-  Font.registerHyphenationCallback((word) => [word]);
-  isFontRegistered = true;
-}
+// Font kaydı pdf-font.ts'te (sunucu da kullanıyor); mevcut import'lar bozulmasın diye buradan da verilir.
+export { PDF_FONT_FAMILY, registerPdfFont };
 
 // Bölümlü PDF (bordro raporu) ile aynı görsel dil; tablo yoğun veri
 // taşıdığı için yazılar daha küçük (7pt).

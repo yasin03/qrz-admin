@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Binary, Calculator, Landmark, Percent, Wallet } from "lucide-react";
+import { Binary, Calculator, Landmark, Mail, Percent, Wallet } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Tooltip,
@@ -37,6 +37,11 @@ const NAV_ITEMS = [
     href: "/sistem/nace-kodlari",
     label: "NACE Kodları",
     icon: Binary,
+  },
+  {
+    href: "/sistem/eposta-sablonlari",
+    label: "E-posta Şablonları",
+    icon: Mail,
   },
 ];
 const SistemNav = ({ collapsed = false }: { collapsed?: boolean }) => {

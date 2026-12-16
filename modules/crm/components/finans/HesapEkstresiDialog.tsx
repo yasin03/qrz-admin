@@ -1,22 +1,26 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { useForm, useWatch } from "react-hook-form";
-import { Loader2 } from "lucide-react";
+import { Loader2, Mail } from "lucide-react";
 
 import { FormInput, FormSelect } from "@/components/forms";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EpostaGecmisi } from "@/modules/core/components/eposta/EpostaGecmisi";
+import { EpostaGonderDialog } from "@/modules/core/components/eposta/EpostaGonderDialog";
+import type { EpostaKaynak } from "@/modules/core/types/eposta";
+import { CRM_AKTIVITE_LIST_QUERY_KEY } from "@/modules/crm/hooks/use-kisiler";
 import { useCrmFinansAlacaklar, useCrmTahsilatlar } from "@/modules/crm/hooks/use-finans";
 import { useBelgePdfKisiEk, useTeklifKisi } from "@/modules/crm/hooks/use-teklif";
 import {
   TAHSILAT_DONEMLERI,
   donemAraligi,
-  ekstreDonemMetni,
-  hesapEkstresi,
+  ekstrePdfDosyaAdi,
+  ekstrePdfVerisi,
   type TahsilatDonem,
 } from "@/modules/crm/lib/finans";
-import { pdfDosyaAdi, pdfKisi } from "@/modules/crm/lib/teklif";
 import type { DbId, EkstrePdfVeri } from "@/modules/crm/types/finans";
 
 import { TeklifPdfOnizleme } from "../teklifler/TeklifPdfOnizleme";
@@ -36,14 +40,8 @@ const DONEM_OPTIONS = [...TAHSILAT_DONEMLERI];
 // Kullanıcı kararı: varsayılan dönem "tümü" (devreden yok, tüm hareketler).
 const VARSAYILAN: FormValues = { Donem: "tumu", Baslangic: "", Bitis: "" };
 
-/** Dosya adında Türkçe harf / boşluk kalmasın: "Ahmet Yılmaz" → "Ahmet-Yilmaz". */
-const dosyaParcasi = (s: string) =>
-  s
-    .replace(/[ıİ]/g, (c) => (c === "ı" ? "i" : "I"))
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^\w-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+// Gönderimden sonra kişinin zaman çizelgesine aktivite düşer.
+const EPOSTA_YENILENECEK = [CRM_AKTIVITE_LIST_QUERY_KEY];
 
 /**
  * Müşteri hesap ekstresi: dönem seçimi + PDF önizleme / indir / yazdır.
@@ -75,20 +73,28 @@ export function HesapEkstresiDialog({ kisi, onOpenChange }: Props) {
 
   const veri = useMemo<EkstrePdfVeri | null>(() => {
     if (!kisi || !satislar.data || !tahsilatlar.data || ozelEksik) return null;
-    return {
-      // Kişi kartı bulunamazsa (ör. pasif kişi listede yoksa) sadece adla.
-      Kisi: pdfKisi(kisiKart, kisiEk, kisi.KisiAdi),
-      Donem: ekstreDonemMetni(aralik),
-      DevredenVar: !!aralik.Baslangic,
-      Tarih: format(new Date(), "yyyy-MM-dd"),
-      Hesaplar: hesapEkstresi(satislar.data, tahsilatlar.data, aralik),
-    };
+    // Kişi kartı bulunamazsa (ör. pasif kişi listede yoksa) sadece adla.
+    return ekstrePdfVerisi({
+      kisi: kisiKart,
+      kisiEk,
+      ad: kisi.KisiAdi,
+      satislar: satislar.data,
+      tahsilatlar: tahsilatlar.data,
+      aralik,
+      tarih: format(new Date(), "yyyy-MM-dd"),
+    });
   }, [kisi, satislar.data, tahsilatlar.data, ozelEksik, kisiKart, kisiEk, aralik]);
 
-  const dosyaAdi = pdfDosyaAdi(
-    "Hesap-Ekstresi",
-    `${dosyaParcasi(kisi?.KisiAdi ?? "") || "musteri"}-${format(new Date(), "yyyy-MM-dd")}`,
-  );
+  const dosyaAdi = ekstrePdfDosyaAdi(kisi?.KisiAdi, format(new Date(), "yyyy-MM-dd"));
+
+  // E-posta penceresi açıldığı andaki dönemle gönderir; ekstre sunucuda aynı fonksiyonla yeniden üretilir.
+  const [epostaKaynak, setEpostaKaynak] = useState<EpostaKaynak | null>(null);
+  const epostaAc = () =>
+    IDCrmKisi != null &&
+    setEpostaKaynak({
+      OlayKodu: "HESAP_EKSTRESI",
+      Parametreler: { IDCrmKisi, Baslangic: aralik.Baslangic || null, Bitis: aralik.Bitis || null },
+    });
 
   const kapat = (v: boolean) => {
     if (!v) form.reset(VARSAYILAN);
@@ -113,6 +119,9 @@ export function HesapEkstresiDialog({ kisi, onOpenChange }: Props) {
               <FormInput control={form.control} name="Bitis" label="Bitiş" type="date" className="sm:w-44" />
             </>
           )}
+          <Button type="button" className="sm:ml-auto" disabled={!veri} onClick={epostaAc}>
+            <Mail /> E-postayla Gönder
+          </Button>
         </div>
         {ozelEksik && <p className="text-sm text-destructive">Bitiş tarihi başlangıçtan önce olamaz.</p>}
 
@@ -125,7 +134,17 @@ export function HesapEkstresiDialog({ kisi, onOpenChange }: Props) {
         ) : (
           <TeklifPdfOnizleme ekstre={veri} dosyaAdi={dosyaAdi} yukseklik="h-[65svh]" />
         )}
+
+        <EpostaGecmisi kaynak="CrmKisi" kaynakId={IDCrmKisi} enabled={acik} baslik="Gönderilen ekstreler" />
       </DialogContent>
+
+      <EpostaGonderDialog
+        kaynak={epostaKaynak}
+        onOpenChange={(v) => !v && setEpostaKaynak(null)}
+        baslik={`Hesap Ekstresini E-postayla Gönder${kisi?.KisiAdi ? ` — ${kisi.KisiAdi}` : ""}`}
+        aciklama={`Dönem: ${veri?.Donem ?? "-"}. Ekstre PDF olarak eklenir.`}
+        yenilenecekKeyler={EPOSTA_YENILENECEK}
+      />
     </Dialog>
   );
 }

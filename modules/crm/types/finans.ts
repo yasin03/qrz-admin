@@ -258,7 +258,7 @@ export type EkstreHesap = {
   Bakiye: number;
 };
 
-/** Hesap ekstresi PDF verisi (lib/teklif-pdf.tsx → ekstrePdfBlob). */
+/** Hesap ekstresi PDF verisi (lib/belge-pdf.tsx; ekranda teklif-pdf.tsx, e-postada belge-pdf-sunucu.tsx). */
 export type EkstrePdfVeri = {
   Kisi: BelgePdfVeri["Kisi"];
   /** "Tümü" / "01.01.2026 – 31.12.2026" */

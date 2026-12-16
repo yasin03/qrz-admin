@@ -171,7 +171,7 @@ export type TeklifInsertResponse = { IDCrmTeklif: DbId | null; TeklifNo: string 
 export type TeklifRevizyonResponse = { IDCrmTeklif: DbId | null };
 
 /* ------------------------------------------------------------------ */
-/* PDF (teklif ve satış ortak belge, lib/teklif-pdf.tsx)                */
+/* PDF (teklif ve satış ortak belge, lib/belge-pdf.tsx)                 */
 /* ------------------------------------------------------------------ */
 
 /** Belgede etiket + değer çifti (başlıktaki no/tarih, bilgi satırı). */

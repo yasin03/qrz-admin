@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Ban, CircleCheck, CircleX, CopyPlus, Eye, FileDown, Pencil, RotateCcw, Send, Trash2 } from "lucide-react";
+import { Ban, CircleCheck, CircleX, CopyPlus, Eye, FileDown, Mail, Pencil, RotateCcw, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/customs/ConfirmDialog";
@@ -211,12 +211,15 @@ export function teklifSatirAksiyonlari<T extends TeklifRow>(h: {
   onGoruntule: (t: T) => void;
   /** PDF önizleme (indir / yazdır). */
   onPdf: (t: T) => void;
+  /** E-postayla gönder penceresi. */
+  onEposta: (t: T) => void;
   onDuzenle: (t: T) => void;
   onIslem: (tip: TeklifIslemTipi, t: T) => void;
 }): RowAction<T>[] {
   return [
     { label: "Görüntüle", icon: Eye, onClick: h.onGoruntule },
     { label: "PDF Önizle / İndir", icon: FileDown, onClick: h.onPdf },
+    { label: "E-postayla Gönder", icon: Mail, hidden: (t) => !teklifIzin.eposta(t.Durum), onClick: h.onEposta },
     { divider: true },
     { label: "Düzenle", icon: Pencil, hidden: (t) => !teklifIzin.duzenle(t.Durum), onClick: h.onDuzenle },
     {

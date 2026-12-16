@@ -16,6 +16,7 @@ import type { DbId, TeklifRow } from "@/modules/crm/types/teklif";
 
 import { TeklifFormDialog, type TeklifFormModu } from "./TeklifFormDialog";
 import { TeklifIslemDialog, teklifSatirAksiyonlari, type TeklifIslem } from "./TeklifIslemDialog";
+import { TeklifEpostaDialog, type EpostaTeklif } from "./TeklifEpostaDialog";
 import { TeklifPdfDialog } from "./TeklifPdfDialog";
 
 type Props = {
@@ -30,6 +31,7 @@ export function KisiTeklifleri({ kisi }: Props) {
   const [formMod, setFormMod] = useState<TeklifFormModu | null>(null);
   const [islem, setIslem] = useState<TeklifIslem | null>(null);
   const [pdfID, setPdfID] = useState<DbId | null>(null);
+  const [epostaTeklif, setEpostaTeklif] = useState<EpostaTeklif | null>(null);
   const router = useRouter();
 
   return (
@@ -78,6 +80,7 @@ export function KisiTeklifleri({ kisi }: Props) {
                   actions={teklifSatirAksiyonlari<TeklifRow>({
                     onGoruntule: (r) => router.push(detayLinki(r)),
                     onPdf: (r) => setPdfID(r.IDCrmTeklif),
+                    onEposta: setEpostaTeklif,
                     onDuzenle: (r) => setFormMod({ tip: "duzenle", IDCrmTeklif: r.IDCrmTeklif }),
                     onIslem: (tip, r) => setIslem({ tip, teklif: r }),
                   })}
@@ -91,6 +94,7 @@ export function KisiTeklifleri({ kisi }: Props) {
       <TeklifFormDialog open={!!formMod} onOpenChange={(v) => !v && setFormMod(null)} mod={formMod} />
       <TeklifIslemDialog islem={islem} onOpenChange={(v) => !v && setIslem(null)} />
       <TeklifPdfDialog IDCrmTeklif={pdfID} onOpenChange={(v) => !v && setPdfID(null)} />
+      <TeklifEpostaDialog teklif={epostaTeklif} onOpenChange={(v) => !v && setEpostaTeklif(null)} />
     </div>
   );
 }
