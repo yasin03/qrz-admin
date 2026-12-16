@@ -168,9 +168,13 @@ const KullaniciListesi = () => {
       cell: ({ row }) => (
         // Uzun e-postalar yan sütuna taşmasın diye truncate (tam değer title'da)
         <div className="flex min-w-0 max-w-60 flex-col gap-0.5 leading-tight">
-          <span className="truncate font-medium">
+          <button
+            type="button"
+            onClick={() => setDuzenlenecekId(String(row.original.IDKullanici))}
+            className="cursor-pointer truncate text-left font-medium text-blue-900 underline decoration-primary/40 decoration-dotted hover:decoration-primary hover:decoration-solid"
+          >
             {row.original.Ad || "-"}
-          </span>
+          </button>
           <span
             className="truncate text-xs text-muted-foreground"
             title={row.original.Email || undefined}
