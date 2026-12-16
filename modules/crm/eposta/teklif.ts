@@ -17,7 +17,7 @@ import {
 } from "@/modules/crm/lib/teklif";
 import type { TeklifDetay, TeklifKalemRow, TeklifRow } from "@/modules/crm/types/teklif";
 
-import { crmAktiviteEkle, crmKisiBul, iller } from "./ortak";
+import { crmAktiviteEkle, crmKisiBul, iller, jsonBicimi } from "./ortak";
 
 /** 0 Taslak, 1 Gönderildi, 2 Kabul. Red / iptal / revize edilmiş teklif gönderilmez (lib/teklif → teklifIzin.eposta). */
 const GONDERILEBILIR = [0, 1, 2];
@@ -27,8 +27,10 @@ export const teklifEpostaIsleyici: EpostaIsleyici = {
     if (bos(params.IDCrmTeklif)) throw new GecersizIstek("Teklif seçilmedi.");
 
     // Başka şirketin teklifinde SP 50001 fırlatır (route 403'e çevirir).
-    const rs = await ExecuteQueryRecordsets(
-      exec("CrmTeklif_SELECT_ByID", { IDCrmTeklif: sqlInt(params.IDCrmTeklif), IDSirket: sqlInt(IDSirket) }),
+    const rs = jsonBicimi<unknown[][]>(
+      await ExecuteQueryRecordsets(
+        exec("CrmTeklif_SELECT_ByID", { IDCrmTeklif: sqlInt(params.IDCrmTeklif), IDSirket: sqlInt(IDSirket) }),
+      ),
     );
     const t = ilk(rs) as TeklifRow | null;
     if (!t) throw new GecersizIstek("Teklif bulunamadı.");

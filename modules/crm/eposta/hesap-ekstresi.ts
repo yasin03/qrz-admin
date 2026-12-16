@@ -13,7 +13,7 @@ import { ekstreBakiyeMetni, ekstrePdfDosyaAdi, ekstrePdfVerisi } from "@/modules
 import { belgePdfKisiEk, gunFormat } from "@/modules/crm/lib/teklif";
 import type { CrmFinansSatisRow, CrmTahsilatRow } from "@/modules/crm/types/finans";
 
-import { crmAktiviteEkle, crmKisiBul, iller, trSimdi } from "./ortak";
+import { crmAktiviteEkle, crmKisiBul, iller, jsonBicimi, trSimdi } from "./ortak";
 
 export const hesapEkstresiEpostaIsleyici: EpostaIsleyici = {
   async hazirla({ IDSirket, IDKullanici, params }) {
@@ -43,8 +43,8 @@ export const hesapEkstresiEpostaIsleyici: EpostaIsleyici = {
       kisi,
       kisiEk: belgePdfKisiEk(kisi, ilListesi),
       ad: kisiAdi,
-      satislar: (satisRs[0] ?? []) as CrmFinansSatisRow[],
-      tahsilatlar: (tahsilatRs[0] ?? []) as CrmTahsilatRow[],
+      satislar: jsonBicimi<CrmFinansSatisRow[]>(satisRs[0] ?? []),
+      tahsilatlar: jsonBicimi<CrmTahsilatRow[]>(tahsilatRs[0] ?? []),
       aralik,
       tarih: bugun,
     });

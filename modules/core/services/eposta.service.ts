@@ -10,12 +10,16 @@ import type {
   EpostaLogFiltre,
   EpostaLogRow,
   EpostaOlayKodu,
+  EpostaOtomasyonGuncelleParams,
+  EpostaOtomasyonKaydetParams,
+  EpostaOtomasyonRow,
   EpostaSablonGuncelleParams,
   EpostaSablonInsertResponse,
   EpostaSablonKaydetParams,
   EpostaSablonOnizleme,
   EpostaSablonOnizlemeParams,
   EpostaSablonRow,
+  YenilemeTaramaSonucu,
 } from "@/modules/core/types/eposta";
 
 const EPOSTA_ENDPOINT = "/api/eposta";
@@ -49,6 +53,22 @@ export const epostaService = {
 
   /** Örnek veriyle kullanıcının kendi adresine test maili. */
   sablonTest: (p: EpostaSablonOnizlemeParams) => post<{ Alici: string }>("INSERT_SABLON_TEST", p),
+
+  /* ---------------- Otomasyon (ADMIN) ---------------- */
+
+  otomasyonList: (OlayKodu?: EpostaOlayKodu | null) =>
+    post<EpostaOtomasyonRow[]>("SELECT_OTOMASYON_LIST", { OlayKodu: OlayKodu ?? null }).then((d) => d ?? []),
+
+  otomasyonInsert: (p: EpostaOtomasyonKaydetParams) =>
+    post<{ IDEpostaOtomasyon: DbId | null }>("INSERT_OTOMASYON", { ...p, Ad: p.Ad.trim() }),
+
+  otomasyonUpdate: (p: EpostaOtomasyonGuncelleParams) =>
+    post<{ success: true }>("UPDATE_OTOMASYON", { ...p, Ad: p.Ad.trim() }),
+
+  otomasyonDelete: (IDEpostaOtomasyon: DbId) => post<{ success: true }>("DELETE_OTOMASYON", { IDEpostaOtomasyon }),
+
+  /** Bugünkü yenileme hatırlatmaları (oturumdaki şirket). Deneme → gönderilmez, sadece liste. */
+  otomasyonCalistir: (Deneme: boolean) => post<YenilemeTaramaSonucu>("INSERT_OTOMASYON_CALISTIR", { Deneme }),
 
   /* ---------------- Gönderim ---------------- */
 

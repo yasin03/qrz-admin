@@ -7,6 +7,8 @@ import type {
   EpostaGonderParams,
   EpostaKaynak,
   EpostaLogFiltre,
+  EpostaOtomasyonGuncelleParams,
+  EpostaOtomasyonKaydetParams,
   EpostaSablonGuncelleParams,
   EpostaSablonKaydetParams,
   EpostaSablonOnizlemeParams,
@@ -17,6 +19,8 @@ export const EPOSTA_LOG_LIST_QUERY_KEY = "eposta-log-list";
 export const EPOSTA_GONDERIM_HAZIRLIK_QUERY_KEY = "eposta-gonderim-hazirlik";
 export const EPOSTA_GONDERIM_ONIZLEME_QUERY_KEY = "eposta-gonderim-onizleme";
 export const EPOSTA_SABLON_ONIZLEME_QUERY_KEY = "eposta-sablon-onizleme";
+export const EPOSTA_OTOMASYON_LIST_QUERY_KEY = "eposta-otomasyon-list";
+export const EPOSTA_OTOMASYON_DENEME_QUERY_KEY = "eposta-otomasyon-deneme";
 
 /* ------------------------------------------------------------------ */
 /* Şablonlar (ADMIN)                                                   */
@@ -93,6 +97,77 @@ export function useDeleteEpostaSablon() {
 export function useTestEpostaSablon() {
   return useMutation({
     mutationFn: (p: EpostaSablonOnizlemeParams) => epostaService.sablonTest(p),
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Otomasyon (ADMIN)                                                   */
+/* ------------------------------------------------------------------ */
+
+export function useEpostaOtomasyonlari(enabled = true) {
+  return useQuery({
+    queryKey: [EPOSTA_OTOMASYON_LIST_QUERY_KEY],
+    queryFn: () => epostaService.otomasyonList(),
+    enabled,
+    staleTime: 60 * 1000,
+    meta: { hataMesaji: "Otomasyon kuralları alınamadı." },
+  });
+}
+
+/** Bugün kimlere hatırlatma gideceği (gönderilmez). Kural değişince tazelenir. */
+export function useEpostaOtomasyonDeneme(enabled = true) {
+  return useQuery({
+    queryKey: [EPOSTA_OTOMASYON_DENEME_QUERY_KEY],
+    queryFn: () => epostaService.otomasyonCalistir(true),
+    enabled,
+    staleTime: 0,
+    meta: { hataMesaji: "Bugünkü hatırlatmalar alınamadı." },
+  });
+}
+
+function useEpostaOtomasyonYenile() {
+  const queryClient = useQueryClient();
+  return () => {
+    for (const key of [EPOSTA_OTOMASYON_LIST_QUERY_KEY, EPOSTA_OTOMASYON_DENEME_QUERY_KEY, EPOSTA_LOG_LIST_QUERY_KEY]) {
+      queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
+}
+
+export function useInsertEpostaOtomasyon() {
+  const yenile = useEpostaOtomasyonYenile();
+  return useMutation({
+    mutationFn: (p: EpostaOtomasyonKaydetParams) => epostaService.otomasyonInsert(p),
+    onSuccess: yenile,
+  });
+}
+
+export function useUpdateEpostaOtomasyon() {
+  const yenile = useEpostaOtomasyonYenile();
+  return useMutation({
+    mutationFn: (p: EpostaOtomasyonGuncelleParams) => epostaService.otomasyonUpdate(p),
+    onSuccess: yenile,
+  });
+}
+
+export function useDeleteEpostaOtomasyon() {
+  const yenile = useEpostaOtomasyonYenile();
+  return useMutation({
+    mutationFn: (IDEpostaOtomasyon: DbId) => epostaService.otomasyonDelete(IDEpostaOtomasyon),
+    onSuccess: yenile,
+  });
+}
+
+/** Bugünkü hatırlatmaları şimdi gönderir (zamanlayıcıyı beklemeden). Aktiviteler de tazelenir. */
+export function useCalistirEpostaOtomasyon(yenilenecekKeyler: string[] = []) {
+  const yenile = useEpostaOtomasyonYenile();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => epostaService.otomasyonCalistir(false),
+    onSettled: () => {
+      yenile();
+      for (const key of yenilenecekKeyler) queryClient.invalidateQueries({ queryKey: [key] });
+    },
   });
 }
 

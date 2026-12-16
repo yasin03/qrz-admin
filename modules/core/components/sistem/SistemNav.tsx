@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Binary, Calculator, Landmark, Mail, Percent, Wallet } from "lucide-react";
+import { Binary, CalendarClock, Calculator, Landmark, Mail, Percent, Wallet } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Tooltip,
@@ -42,6 +42,11 @@ const NAV_ITEMS = [
     href: "/sistem/eposta-sablonlari",
     label: "E-posta Şablonları",
     icon: Mail,
+  },
+  {
+    href: "/sistem/eposta-otomasyonlari",
+    label: "E-posta Otomasyonları",
+    icon: CalendarClock,
   },
 ];
 const SistemNav = ({ collapsed = false }: { collapsed?: boolean }) => {

@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 
 import type { Badge } from "@/components/ui/badge";
-import type { EpostaLogDurum, EpostaLogRow } from "@/modules/core/types/eposta";
+import type { EpostaLogDurum, EpostaLogRow, YenilemeSonucDurum } from "@/modules/core/types/eposta";
 
 type BadgeVariant = NonNullable<ComponentProps<typeof Badge>["variant"]>;
 
@@ -33,3 +33,19 @@ export function logEkAdlari(l: Pick<EpostaLogRow, "EkBilgi">): string[] {
     return [];
   }
 }
+
+/** Kural günü (bitişe göre) → "30 gün kala", "Bitiş günü", "Bittikten 1 gün sonra". */
+export function gunFarkiMetni(gunFarki: number) {
+  if (gunFarki < 0) return `${-gunFarki} gün kala`;
+  if (gunFarki === 0) return "Bitiş günü";
+  return `Bittikten ${gunFarki} gün sonra`;
+}
+
+/** Tarama satırının durumu (Sistem → E-posta Otomasyonları). */
+export const YENILEME_SONUC_DURUM: Record<YenilemeSonucDurum, { label: string; variant: BadgeVariant }> = {
+  gonderilecek: { label: "Gönderilecek", variant: "info" },
+  gonderildi: { label: "Gönderildi", variant: "success" },
+  eposta_yok: { label: "E-posta yok", variant: "warning" },
+  zaten_gonderildi: { label: "Zaten gönderilmiş", variant: "gray" },
+  hata: { label: "Hata", variant: "danger" },
+};

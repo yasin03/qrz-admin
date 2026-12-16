@@ -29,6 +29,8 @@ export type EpostaGonderGirdi = {
   /** Gönderim geçmişinde kaydı bulmak için ("CrmTeklif", "CrmKisi"). */
   kaynak: string | null;
   kaynakId: string | number | null;
+  /** Otomatik gönderimde kural. Aynı kural + kayıt için ikinci gönderim DB'de reddedilir. */
+  IDEpostaOtomasyon?: string | number | null;
   alici: string[];
   cc?: string[];
   yanitAdresi?: string | null;
@@ -42,6 +44,12 @@ export type EpostaGonderSonuc = { IDEpostaLog: number | null; MessageId: string 
 
 /** Gönderim yapılamadı (SMTP hatası, ayar eksik). Mesaj kullanıcıya gösterilebilir. */
 export class EpostaGonderimHatasi extends Error {}
+
+/** Otomatik gönderim zaten yapılmış / yapılıyor (UQ_EpostaLog_Otomasyon). Mail gönderilmedi. */
+export class EpostaZatenGonderildi extends Error {}
+
+// SQL Server unique ihlali (index / constraint).
+const UNIQUE_HATA = [2601, 2627];
 
 const LOGO_CID = "logo";
 let logoCache: Buffer | null = null;
@@ -65,6 +73,7 @@ export async function epostaGonder(g: EpostaGonderGirdi): Promise<EpostaGonderSo
 
   const logRs = await ExecuteQueryRecordsets(
     exec("EpostaLog_INSERT", {
+      IDEpostaOtomasyon: g.IDEpostaOtomasyon == null ? undefined : sqlInt(g.IDEpostaOtomasyon),
       IDSirket: sqlInt(g.IDSirket),
       IDKullanici: sqlInt(g.IDKullanici),
       OlayKodu: sqlStr(g.olay),
@@ -79,7 +88,12 @@ export async function epostaGonder(g: EpostaGonderGirdi): Promise<EpostaGonderSo
       Konu: sqlNStr(g.konu.slice(0, 300)),
       EkBilgi: sqlNStr(ekler.length ? JSON.stringify(ekler.map((e) => e.dosyaAdi)).slice(0, 1000) : null),
     }),
-  );
+  ).catch((err) => {
+    if (g.IDEpostaOtomasyon != null && UNIQUE_HATA.includes(err?.number)) {
+      throw new EpostaZatenGonderildi("Bu hatırlatma zaten gönderilmiş.");
+    }
+    throw err;
+  });
   const IDEpostaLog: number | null = ilk(logRs)?.IDEpostaLog ?? null;
 
   const sonucuYaz = (Durum: 2 | 3, ek: { Hata?: string; MessageId?: string | null }) =>

@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { EpostaGecmisi } from "@/modules/core/components/eposta/EpostaGecmisi";
 import { useCrmSatisTahsilatlari, useCrmTahsilatlar } from "@/modules/crm/hooks/use-finans";
 import { useCrmSatisDetay } from "@/modules/crm/hooks/use-satis";
 import { KISI_TIP_ETIKET } from "@/modules/crm/lib/kisiler";
@@ -348,6 +349,9 @@ export function SatisDrawer({ IDCrmSatis, onOpenChange, onDuzenle, onIslem, onSe
             </div>
 
             <TeklifToplamPaneli {...s} kdvDagilimi={kdvDagilimi} />
+
+            {/* Otomatik yenileme hatırlatmaları (Sistem → E-posta Otomasyonları). */}
+            <EpostaGecmisi kaynak="CrmSatis" kaynakId={s.IDCrmSatis} baslik="Gönderilen hatırlatmalar" />
 
             {s.Aciklama && (
               <div className="space-y-1">

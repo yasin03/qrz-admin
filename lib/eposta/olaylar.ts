@@ -9,7 +9,7 @@
 
 import { YASAL } from "@/constants/yasal";
 
-export const EPOSTA_OLAY_KODLARI = ["CERCEVE", "TEKLIF_GONDER", "HESAP_EKSTRESI"] as const;
+export const EPOSTA_OLAY_KODLARI = ["CERCEVE", "TEKLIF_GONDER", "HESAP_EKSTRESI", "YENILEME_HATIRLATMA"] as const;
 export type EpostaOlayKodu = (typeof EPOSTA_OLAY_KODLARI)[number];
 
 export type EpostaDegisken = {
@@ -112,6 +112,28 @@ export const EPOSTA_OLAYLARI: Record<EpostaOlayKodu, EpostaOlay> = {
       { ad: "Tarih", aciklama: "Ekstrenin düzenlendiği gün", ornek: "16.12.2026" },
       GONDEREN,
       { ...MESAJ, ornek: "Kayıtlarınızla karşılaştırmanız için hesap ekstrenizi ekte bulabilirsiniz." },
+    ],
+  },
+  YENILEME_HATIRLATMA: {
+    kod: "YENILEME_HATIRLATMA",
+    ad: "Abonelik yenileme hatırlatması",
+    aciklama:
+      "Otomatik: abonelik bitişine göre her gün sabah gönderilir (Sistem → E-posta Otomasyonları). Hangi gün hangi şablonun gideceği kurallardan seçilir.",
+    degiskenler: [
+      { ad: "MusteriAdi", aciklama: "Müşteri adı (kurum varsa kurum)", ornek: "Örnek Teknoloji A.Ş." },
+      { ad: "YetkiliAdi", aciklama: "Yetkili kişi", ornek: "Mehmet Kaya" },
+      { ad: "PaketAdi", aciklama: "Satışın konusu (abonelik / paket adı)", ornek: "QR Zaman Profesyonel" },
+      { ad: "AbonelikNo", aciklama: "Satış numarası", ornek: "S2026-0042" },
+      { ad: "AbonelikTipi", aciklama: "Aylık / Yıllık abonelik", ornek: "Yıllık abonelik" },
+      { ad: "BaslangicTarihi", aciklama: "Abonelik başlangıcı", ornek: "16.12.2025" },
+      { ad: "BitisTarihi", aciklama: "Abonelik bitişi", ornek: "15.01.2027" },
+      { ad: "KalanGun", aciklama: "Bitişe kalan gün (bittiyse eksi)", ornek: "30" },
+      {
+        ad: "KalanGunMetni",
+        aciklama: "\"30 gün kaldı\", \"yarın sona eriyor\", \"bugün sona eriyor\", \"2 gün önce sona erdi\"",
+        ornek: "30 gün kaldı",
+      },
+      { ad: "SuresiDoldu", aciklama: "Bittiyse dolu: {{#SuresiDoldu}}...{{/SuresiDoldu}}", ornek: "" },
     ],
   },
 };

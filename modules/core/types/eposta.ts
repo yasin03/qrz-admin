@@ -126,3 +126,62 @@ export type EpostaLogRow = {
 
 /** Gönderim geçmişi hangi kaydın: "CrmTeklif" + IDCrmTeklif, "CrmKisi" + IDCrmKisi. */
 export type EpostaLogFiltre = { Kaynak: string; KaynakID: DbId };
+
+/* ------------------------------------------------------------------ */
+/* Otomasyon (Faz 2) — SP'ler: /sql/eposta_otomasyon.sql               */
+/* ------------------------------------------------------------------ */
+
+/** vEpostaOtomasyon satırı. GunFarki bitişe göre: -30 → 30 gün kala, +1 → bittikten 1 gün sonra. */
+export type EpostaOtomasyonRow = {
+  IDEpostaOtomasyon: DbId;
+  OlayKodu: EpostaOlayKodu;
+  Ad: string;
+  GunFarki: number;
+  /** NULL → olayın varsayılan şablonu. */
+  IDEpostaSablon: DbId | null;
+  SablonAdi: string | null;
+  SablonAktif: boolean | null;
+  /** 1 Müşteri (bayi ileride). */
+  AliciTipi: 1;
+  Aktif: boolean;
+  GuncelleyenAdi: string | null;
+  GuncellemeTarihi: string | null;
+  GonderimSayisi: number;
+  SonGonderim: string | null;
+};
+
+export type EpostaOtomasyonAlanlari = {
+  Ad: string;
+  GunFarki: number;
+  IDEpostaSablon: DbId | null;
+  Aktif: boolean;
+};
+
+export type EpostaOtomasyonKaydetParams = EpostaOtomasyonAlanlari & { OlayKodu: EpostaOlayKodu };
+export type EpostaOtomasyonGuncelleParams = EpostaOtomasyonAlanlari & { IDEpostaOtomasyon: DbId };
+
+/** Tarama satırının sonucu (modules/crm/eposta/yenileme.ts ile aynı). */
+export type YenilemeSonucDurum = "gonderildi" | "gonderilecek" | "eposta_yok" | "zaten_gonderildi" | "hata";
+
+export type YenilemeSonucSatir = {
+  IDCrmSatis: DbId;
+  SatisNo: string;
+  KisiAdi: string | null;
+  Alici: string | null;
+  Paket: string;
+  BitisTarihi: string;
+  KalanGun: number;
+  Kural: string;
+  Durum: YenilemeSonucDurum;
+  Hata?: string;
+};
+
+export type YenilemeTaramaSonucu = {
+  Deneme: boolean;
+  Aday: number;
+  Gonderilen: number;
+  EpostaYok: number;
+  Hatali: number;
+  Kalan: number;
+  Satirlar: YenilemeSonucSatir[];
+};

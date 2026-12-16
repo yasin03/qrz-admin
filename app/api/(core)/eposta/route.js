@@ -13,6 +13,7 @@ import { EPOSTA_ISLEYICILERI } from "@/lib/eposta/isleyiciler";
 import { bilinmeyenDegiskenler, epostaOlayMi, ornekVeri } from "@/lib/eposta/olaylar";
 import { epostaOlustur, kullaniciEpostaBilgisi, sablonOnizle } from "@/lib/eposta/olustur";
 import { GecersizIstek, SP_HATA, bos, exec, ilk, opt, sqlBitN, sqlInt, sqlNStr, sqlStr } from "@/lib/sql";
+import { yenilemeHatirlatmalariniGonder } from "@/modules/crm/eposta/yenileme";
 
 /* ------------------------------------------------------------------ */
 /* Yetki ve doğrulama                                                  */
@@ -53,6 +54,16 @@ const metinUzunluk = (v, alan, max) => {
     throw new GecersizIstek(`${alan} en fazla ${max} karakter olabilir.`);
   }
 };
+
+// Otomasyon kuralı: gün -365..365, ad zorunlu.
+function otomasyonDogrula(p) {
+  if (bos(String(p.Ad ?? "").trim())) throw new GecersizIstek("Kural adı zorunlu.");
+  metinUzunluk(p.Ad, "Kural adı", 100);
+  const gun = Number(p.GunFarki);
+  if (!Number.isInteger(gun) || gun < -365 || gun > 365) {
+    throw new GecersizIstek("Gün -365 ile 365 arasında tam sayı olmalı.");
+  }
+}
 
 function sablonDogrula(p) {
   if (bos(String(p.Ad ?? "").trim())) throw new GecersizIstek("Şablon adı zorunlu.");
@@ -212,6 +223,69 @@ const queryTypes = {
       });
       return { Alici: ben.eposta };
     },
+  },
+
+  /* ---------------- Otomasyon kuralları (ADMIN) ---------------- */
+
+  // Kurallar (bitişe göre sıralı). OlayKodu boş → hepsi.
+  SELECT_OTOMASYON_LIST: {
+    admin: true,
+    zorunlu: [],
+    query: (p) => exec("EpostaOtomasyon_SELECT", { OlayKodu: sqlStr(p.OlayKodu) }),
+    map: (rs) => rs[0] ?? [],
+  },
+
+  // IDEpostaSablon boş → olayın varsayılan şablonu.
+  INSERT_OTOMASYON: {
+    admin: true,
+    zorunlu: ["OlayKodu", "Ad", "GunFarki"],
+    dogrula: (p) => {
+      olayAl(p.OlayKodu);
+      otomasyonDogrula(p);
+    },
+    query: (p) =>
+      exec("EpostaOtomasyon_INSERT", {
+        IDKullanici: sqlInt(p.IDKullanici),
+        OlayKodu: sqlStr(p.OlayKodu),
+        Ad: sqlNStr(String(p.Ad).trim()),
+        GunFarki: sqlInt(p.GunFarki),
+        IDEpostaSablon: sqlInt(p.IDEpostaSablon),
+        Aktif: opt(p, "Aktif", sqlBitN),
+      }),
+    map: (rs) => ({ IDEpostaOtomasyon: ilk(rs)?.IDEpostaOtomasyon ?? null }),
+  },
+
+  UPDATE_OTOMASYON: {
+    admin: true,
+    zorunlu: ["IDEpostaOtomasyon", "Ad", "GunFarki"],
+    dogrula: otomasyonDogrula,
+    query: (p) =>
+      exec("EpostaOtomasyon_UPDATE_ByID", {
+        IDEpostaOtomasyon: sqlInt(p.IDEpostaOtomasyon),
+        IDKullanici: sqlInt(p.IDKullanici),
+        Ad: sqlNStr(String(p.Ad).trim()),
+        GunFarki: sqlInt(p.GunFarki),
+        IDEpostaSablon: sqlInt(p.IDEpostaSablon),
+        Aktif: opt(p, "Aktif", sqlBitN),
+      }),
+    map: () => ({ success: true }),
+  },
+
+  DELETE_OTOMASYON: {
+    admin: true,
+    zorunlu: ["IDEpostaOtomasyon"],
+    query: (p) => exec("EpostaOtomasyon_DELETE_ByID", { IDEpostaOtomasyon: sqlInt(p.IDEpostaOtomasyon) }),
+    map: () => ({ success: true }),
+  },
+
+  // Oturumdaki şirket için bugünkü yenileme hatırlatmaları.
+  // Deneme true → gönderilmez, sadece liste (kimlere, hangi kuralla).
+  // Zamanlanmış çalışma: app/api/(global)/eposta-is.
+  INSERT_OTOMASYON_CALISTIR: {
+    admin: true,
+    zorunlu: [],
+    calistir: (p) =>
+      yenilemeHatirlatmalariniGonder({ IDSirket: p.IDSirket, deneme: p.Deneme !== false }),
   },
 
   /* ---------------- Gönderim penceresi ---------------- */

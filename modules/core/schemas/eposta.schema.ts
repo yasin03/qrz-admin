@@ -43,3 +43,18 @@ export const epostaSablonSchema = z.object({
 });
 
 export type EpostaSablonForm = z.infer<typeof epostaSablonSchema>;
+
+/** Otomasyon kuralı. Gün + yön (bitişten önce / sonra) → GunFarki. Şablon "0" → varsayılan. */
+export const epostaOtomasyonSchema = z.object({
+  Ad: z.string().trim().min(1, "Kural adı zorunludur.").max(100, "En fazla 100 karakter."),
+  Gun: z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}$/, "0-365 arası gün girin.")
+    .refine((v) => Number(v) <= 365, "En fazla 365 gün."),
+  Yon: z.enum(["once", "sonra"]),
+  IDEpostaSablon: z.string(),
+  Aktif: z.boolean(),
+});
+
+export type EpostaOtomasyonForm = z.infer<typeof epostaOtomasyonSchema>;

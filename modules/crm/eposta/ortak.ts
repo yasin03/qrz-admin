@@ -9,6 +9,15 @@ import type { CrmKisiRow } from "@/modules/crm/types/kisiler";
 type DbDeger = string | number | null | undefined;
 
 /**
+ * DB satırları → ekranın API'den aldığı biçim. mssql tarih kolonlarını Date
+ * nesnesi döndürür; ekran ise JSON'dan "2026-12-16T00:00:00.000Z" metni alır
+ * ve lib fonksiyonları (gunFormat, hesapEkstresi ...) metin bekler. Sunucuda
+ * aynı fonksiyonlar kullanıldığı için satırlar önce aynı biçime çevrilir
+ * (yoksa PDF'te tarihler "-" çıkar).
+ */
+export const jsonBicimi = <T>(v: unknown): T => JSON.parse(JSON.stringify(v ?? null)) as T;
+
+/**
  * Kişi kaydı (adres, il, vergi no ... PDF'teki müşteri kartı için). Teklif
  * kontağa da gidebildiği için önce müşteriler, sonra kontaklar aranır.
  * Bulunamazsa null (PDF sadece adla üretilir).
@@ -17,7 +26,7 @@ export async function crmKisiBul(IDSirket: DbDeger, IDCrmKisi: DbDeger): Promise
   for (const Tip of ["Musteri", "Kontak"]) {
     const rs = await ExecuteQueryRecordsets(exec("CrmKisi_SELECT", { IDSirket: sqlInt(IDSirket), Tip: sqlStr(Tip) }));
     const kisi = (rs[0] as CrmKisiRow[] | undefined)?.find((k) => String(k.IDCrmKisi) === String(IDCrmKisi));
-    if (kisi) return kisi;
+    if (kisi) return jsonBicimi<CrmKisiRow>(kisi);
   }
   return null;
 }
