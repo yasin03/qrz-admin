@@ -17,6 +17,8 @@ import { useCurrentContext } from "@/modules/core/hooks/use-context";
 import { useBolumler } from "@/modules/core/hooks/use-kurumsal-data";
 import { usePdksRapor } from "@/modules/bordro/hooks/use-rapor";
 import { puantajListQuery } from "@/modules/bordro/hooks/use-puantaj";
+import { subeVardiyaListQuery } from "@/modules/bordro/hooks/use-pdks";
+import { parseHaftaTatilGunleri } from "@/modules/bordro/components/puantaj/puantaj-helpers";
 import { pdksDetayliExcelIndir } from "@/modules/bordro/lib/pdks-rapor-excel";
 import { normalize } from "@/lib/utils";
 import {
@@ -154,16 +156,21 @@ const PdksRaporu = () => {
     const ay = filters.Tarih1.slice(5, 7);
     // Puantaj sadece bu aktarımda gerekiyor; sayfa açılışında çekilmez.
     // Aynı dönem puantaj ekranında açıldıysa cache'ten gelir.
-    const puantajKayitlari = await queryClient.fetchQuery(
-      puantajListQuery({
-        IDSube: IDSube ?? "0",
-        IDBolum: filters.IDBolum || "0",
-        Yil: yil,
-        Ay: ay,
-        Adi: "",
-        TcKimlikNo: "",
-      }),
-    );
+    // Hafta tatili şubenin vardiya tanımından (ilk kayıt) gelir; puantaj
+    // listesiyle aynı kural. Okunamazsa Pazar varsayılır.
+    const [puantajKayitlari, vardiyaListesi] = await Promise.all([
+      queryClient.fetchQuery(
+        puantajListQuery({
+          IDSube: IDSube ?? "0",
+          IDBolum: filters.IDBolum || "0",
+          Yil: yil,
+          Ay: ay,
+          Adi: "",
+          TcKimlikNo: "",
+        }),
+      ),
+      queryClient.fetchQuery(subeVardiyaListQuery()).catch(() => undefined),
+    ]);
 
     await pdksDetayliExcelIndir({
       pdksKayitlari: filteredData,
@@ -172,6 +179,7 @@ const PdksRaporu = () => {
       meta: { title: exportTitle, fileName: exportFileName },
       yil: Number(yil),
       ay: Number(ay),
+      tatilGunleri: parseHaftaTatilGunleri(vardiyaListesi?.[0]?.HaftaTatilGunu),
     });
   };
 

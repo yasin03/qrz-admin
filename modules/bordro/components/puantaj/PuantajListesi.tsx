@@ -17,8 +17,12 @@ import {
   useDeletePuantaj,
 } from "@/modules/bordro/hooks/use-puantaj";
 import { cn } from "@/lib/utils";
-import { HAFTA_DATA } from "@/constants/data";
-import { getPuantajBadge } from "./puantaj-helpers";
+import { useSubeVardiyaList } from "@/modules/bordro/hooks/use-pdks";
+import {
+  getHaftaBilgisi,
+  getPuantajBadge,
+  parseHaftaTatilGunleri,
+} from "./puantaj-helpers";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import PuantajToolbar from "./PuantajToolbar";
@@ -111,6 +115,18 @@ const PuantajListesi = ({ selectParams, enabled }: Props) => {
     if (!yil || !ay) return 31;
     return new Date(yil, ay, 0).getDate();
   }, [selectParams.Yil, selectParams.Ay]);
+
+  // Hafta tatili günleri şubenin vardiya tanımından (ilk kayıt, PDKS'deki
+  // varsayılan saatlerle aynı kayıt) gelir; tanım yoksa Pazar.
+  const { data: vardiyaListesi, isLoading: vardiyaYukleniyor } =
+    useSubeVardiyaList(enabled);
+  const tatilGunleri = useMemo(
+    () =>
+      vardiyaYukleniyor
+        ? [] // yüklenirken Pazar'ı boyayıp sonra değiştirmesin
+        : parseHaftaTatilGunleri(vardiyaListesi?.[0]?.HaftaTatilGunu),
+    [vardiyaYukleniyor, vardiyaListesi],
+  );
 
   // Doluluk kontrolü için: geçersiz dönemde null (renk yok); yukarıdaki
   // gunSayisi ise kolon çizimi için 31'e düşüyor.
@@ -215,6 +231,15 @@ const PuantajListesi = ({ selectParams, enabled }: Props) => {
     (_, i) => ({
       header: String(i + 1),
       accessorKey: `G${i + 1}`,
+      // Ayda olmayan günler (ör. 30 Şubat) bir sonraki aya taşıp boyanmasın
+      highlight:
+        i + 1 <= gunSayisi &&
+        getHaftaBilgisi(
+          Number(selectParams.Yil),
+          Number(selectParams.Ay),
+          i + 1,
+          tatilGunleri,
+        ).isWeekend,
     }),
   );
 
@@ -280,14 +305,12 @@ const PuantajListesi = ({ selectParams, enabled }: Props) => {
         const gunNo = i + 1;
         const key = `G${gunNo}` as keyof PuantajSelectResponseType;
 
-        const yil = Number(selectParams.Yil);
-        const ay = Number(selectParams.Ay);
-        const tarih = new Date(yil, ay - 1, gunNo);
-        const jsGun = tarih.getDay();
-        const haftaNo = jsGun === 0 ? 7 : jsGun;
-        const hafta = HAFTA_DATA.find((item) => Number(item.value) === haftaNo);
-        const isWeekend = hafta?.isWeekend ?? false;
-        const shortDay = hafta?.shortTr ?? "";
+        const { isWeekend, shortDay } = getHaftaBilgisi(
+          Number(selectParams.Yil),
+          Number(selectParams.Ay),
+          gunNo,
+          tatilGunleri,
+        );
 
         return {
           id: key,
@@ -377,7 +400,7 @@ const PuantajListesi = ({ selectParams, enabled }: Props) => {
 
     return [...sabitColumns, ...gunColumns, ...toplamColumns];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gunSayisi, durumGunSayisi, activeTool, isPending]);
+  }, [gunSayisi, durumGunSayisi, activeTool, isPending, tatilGunleri]);
 
   return (
     <div className="min-w-0 space-y-3">

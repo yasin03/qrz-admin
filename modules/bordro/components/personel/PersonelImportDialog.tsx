@@ -29,7 +29,7 @@ import {
 } from "@/modules/bordro/hooks/use-personel";
 import { cn } from "@/lib/utils";
 
-const SABLON_URL = "/templates/Personel_Sablon.xlsx";
+const SABLON_URL = "/api/sablon?ad=Personel_Sablon.xlsx";
 const ACCEPTED_EXTENSIONS = [".xlsx"];
 
 type Props = {

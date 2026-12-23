@@ -13,7 +13,7 @@ import {
   measureExportColumns,
 } from "@/components/export/types";
 import { getExportDateLabel } from "@/components/export/section-types";
-import { BORDER, MUTED, PRIMARY, PRIMARY_SOFT, ROW_ALT, TEXT } from "./export-theme";
+import { BORDER, HIGHLIGHT_SOFT, HIGHLIGHT_TEXT, MUTED, PRIMARY, PRIMARY_SOFT, ROW_ALT, TEXT } from "./export-theme";
 import { PDF_FONT_FAMILY, registerPdfFont } from "./pdf-font";
 
 // Font kaydı pdf-font.ts'te (sunucu da kullanıyor); mevcut import'lar bozulmasın diye buradan da verilir.
@@ -91,6 +91,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   tableHeaderText: { fontSize: 7, fontWeight: 700, color: PRIMARY },
+  tableHeaderTextHighlight: { fontSize: 7, fontWeight: 700, color: HIGHLIGHT_TEXT },
+  highlightCell: { backgroundColor: HIGHLIGHT_SOFT },
   tableRow: {
     flexDirection: "row",
     borderBottomWidth: 0.5,
@@ -275,11 +277,16 @@ function ExportPdfDocument<T>({
                   styles.tableHeaderCell,
                   layout[i],
                   { justifyContent: JUSTIFY[getExportAlign(col)] },
+                  col.highlight ? styles.highlightCell : {},
                 ]}
               >
                 <WordWrap
                   text={col.header}
-                  style={styles.tableHeaderText}
+                  style={
+                    col.highlight
+                      ? styles.tableHeaderTextHighlight
+                      : styles.tableHeaderText
+                  }
                   align={getExportAlign(col)}
                 />
               </View>
@@ -296,7 +303,14 @@ function ExportPdfDocument<T>({
               }
             >
               {columns.map((col, i) => (
-                <Text key={col.header} style={[styles.tableCell, cellStyle(i)]}>
+                <Text
+                  key={col.header}
+                  style={[
+                    styles.tableCell,
+                    cellStyle(i),
+                    col.highlight ? styles.highlightCell : {},
+                  ]}
+                >
                   {getExportValue(row, col)}
                 </Text>
               ))}

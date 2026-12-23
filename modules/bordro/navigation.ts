@@ -3,7 +3,6 @@ import {
   ChartColumn,
   ContactRound,
   FileText,
-  FileUser,
   Fingerprint,
   GitMergeConflict,
   HandCoins,
@@ -24,7 +23,7 @@ export const BORDRO_NAV: MenuItem[] = [
     href: "/personel",
     label: "Personel",
     icon: Users,
-    roles: [ADMIN, YONETICI],
+    roles: TUMU,
   },
   {
     href: "/lokasyon",
@@ -32,7 +31,6 @@ export const BORDRO_NAV: MenuItem[] = [
     icon: MapPinned,
     roles: [ADMIN, YONETICI],
   },
-  { href: "/ozluk", label: "Özlük", icon: FileUser, roles: TUMU },
   { href: "/izin", label: "İzin", icon: Parasol, roles: TUMU },
   { href: "/avans", label: "Avans", icon: HandCoins, roles: TUMU },
   {

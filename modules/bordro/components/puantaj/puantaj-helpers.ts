@@ -88,13 +88,42 @@ export function getPuantajBadge(
   };
 }
 
-export function getHaftaBilgisi(yil: number, ay: number, gunNo: number) {
+/** Şubede vardiya tanımı yoksa hafta tatili Pazar kabul edilir. */
+export const VARSAYILAN_HAFTA_TATILI: readonly number[] = [7];
+
+/**
+ * Vardiya kaydındaki HaftaTatilGunu ("6", "6-7"; 1 Pazartesi ... 7 Pazar)
+ * değerini gün numaralarına çevirir. Kayıt yoksa (undefined) varsayılan Pazar;
+ * kayıt var ama alan boşsa hafta tatili yok demektir.
+ */
+export function parseHaftaTatilGunleri(
+  deger: string | null | undefined,
+): number[] {
+  if (deger === undefined) return [...VARSAYILAN_HAFTA_TATILI];
+  return String(deger ?? "")
+    .split("-")
+    .map((gun) => Number(gun.trim()))
+    .filter((gun) => Number.isInteger(gun) && gun >= 1 && gun <= 7);
+}
+
+/**
+ * @param tatilGunleri Hafta tatili günleri (1 Pazartesi ... 7 Pazar).
+ *   Verilmezse HAFTA_DATA'daki sabit tanım (Pazar) kullanılır.
+ */
+export function getHaftaBilgisi(
+  yil: number,
+  ay: number,
+  gunNo: number,
+  tatilGunleri?: readonly number[],
+) {
   const tarih = new Date(yil, ay - 1, gunNo);
   const jsGun = tarih.getDay(); // Pazar=0 ... Cumartesi=6
   const haftaNo = jsGun === 0 ? 7 : jsGun; // Pazartesi=1 ... Pazar=7
   const hafta = HAFTA_DATA.find((item) => Number(item.value) === haftaNo);
   return {
-    isWeekend: hafta?.isWeekend ?? false,
+    isWeekend: tatilGunleri
+      ? tatilGunleri.includes(haftaNo)
+      : (hafta?.isWeekend ?? false),
     shortDay: hafta?.shortTr ?? "",
     haftaNo,
   };

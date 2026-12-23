@@ -113,6 +113,7 @@ const SubeVardiyaListesi = ({ enabled, onDuzenle }: Props) => {
         columns={columns}
         loading={isLoading}
         getRowId={(row) => String(row.IDSubeVardiyaSaat)}
+        onRowClick={onDuzenle}
         pagination
         emptyMessage="Vardiya saati kaydı bulunamadı."
       />

@@ -109,9 +109,10 @@ function addPuantajDetaySheet(
     puantajKayitlari: PuantajSelectResponseType[];
     yil: number;
     ay: number;
+    tatilGunleri?: readonly number[];
   },
 ) {
-  const { yil, ay } = opts;
+  const { yil, ay, tatilGunleri } = opts;
   const gunSayisi = new Date(yil, ay, 0).getDate();
   const ilkToplamKolonu = ILK_GUN_KOLONU + gunSayisi * 2;
   const puantajMap = new Map(
@@ -157,7 +158,7 @@ function addPuantajDetaySheet(
   const haftaSonuMu: boolean[] = [];
   for (let gun = 1; gun <= gunSayisi; gun++) {
     const kolon = ILK_GUN_KOLONU + (gun - 1) * 2;
-    const { isWeekend, haftaNo } = getHaftaBilgisi(yil, ay, gun);
+    const { isWeekend, haftaNo } = getHaftaBilgisi(yil, ay, gun, tatilGunleri);
     haftaSonuMu[gun] = isWeekend;
     const renk = isWeekend
       ? { bg: HAFTA_SONU_BG, text: HAFTA_SONU_TEXT }
@@ -266,6 +267,8 @@ export async function pdksDetayliExcelIndir(opts: {
   meta: ExportMeta;
   yil: number;
   ay: number;
+  /** Hafta tatili günleri (1 Pazartesi ... 7 Pazar); verilmezse Pazar */
+  tatilGunleri?: readonly number[];
 }) {
   const { pdksKayitlari, meta } = opts;
   const company = await getCompanyInfo();

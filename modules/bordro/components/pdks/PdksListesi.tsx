@@ -24,11 +24,14 @@ import {
   PdksYon,
 } from "@/modules/bordro/types/pdks";
 import { Input } from "@/components/ui/input";
+import PdksDuzenleDialog from "./PdksDuzenleDialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { normalize } from "@/lib/utils";
 import PdksFiltre, { PdksFiltreValues } from "./PdksFiltre";
 import PdksDetay from "./PdksDetay";
 import SaatSecici from "./SaatSecici";
+import HizliSaatInput from "./HizliSaatInput";
+import { Switch } from "@/components/ui/switch";
 import PuantajaAktar from "./PuantajaAktar";
 import { ExportMenu } from "@/components/export/ExportMenu";
 import { CustomColumnVisibility } from "@/components/customs/CustomColumnVisibility";
@@ -44,9 +47,7 @@ type Props = {
 const PdksListesi = ({ enabled }: Props) => {
   const [tarih, setTarih] = useState(() => format(new Date(), "yyyy-MM-dd"));
   // Şube/bölüm filtresi context yüklenince PdksFiltre'den gelir; o zamana kadar sorgu atılmaz
-  const [bolumFiltre, setBolumFiltre] = useState<PdksFiltreValues | null>(
-    null,
-  );
+  const [bolumFiltre, setBolumFiltre] = useState<PdksFiltreValues | null>(null);
   const pdksFilters: PDKSSelectRequestType = {
     IDSube: bolumFiltre?.IDSube ?? "0",
     IDBolum: bolumFiltre?.IDBolum ?? "0",
@@ -117,7 +118,9 @@ const PdksListesi = ({ enabled }: Props) => {
   const saatGuncelle = (payload: PDKSUpdateInput) => {
     updateSaat.mutate(payload, {
       onSuccess: () => {
-        toast.success(`${payload.Yon} saati ${payload.Saat} olarak güncellendi`);
+        toast.success(
+          `${payload.Yon} saati ${payload.Saat} olarak güncellendi`,
+        );
       },
       onError: (err) => {
         toast.error("Saat güncellenemedi", {
@@ -126,6 +129,11 @@ const PdksListesi = ({ enabled }: Props) => {
       },
     });
   };
+
+  // Hızlı giriş açıkken hücreye tıklayınca saat seçici yerine hücrenin içine
+  // direkt saat yazılır (ör. 0815 + Enter). Yazılan hücre "id|yön" ile tutulur.
+  const [hizliGiris, setHizliGiris] = useState(false);
+  const [yazilanHucre, setYazilanHucre] = useState<string | null>(null);
 
   const handleHucreClick = (kayit: PDKSSelectResponseType, yon: PdksYon) => {
     saatGuncelle({
@@ -152,7 +160,9 @@ const PdksListesi = ({ enabled }: Props) => {
         onSuccess: ({ toplam, basarisiz }) => {
           const basarili = toplam - basarisiz.length;
           if (basarisiz.length === 0) {
-            toast.success(`${toplam} kaydın ${yonKucuk} saati ${saat} olarak güncellendi`);
+            toast.success(
+              `${toplam} kaydın ${yonKucuk} saati ${saat} olarak güncellendi`,
+            );
           } else if (basarili === 0) {
             toast.error("Saatler güncellenemedi", {
               description: `${toplam} kaydın hiçbiri güncellenemedi. Lütfen tekrar deneyiniz.`,
@@ -165,9 +175,12 @@ const PdksListesi = ({ enabled }: Props) => {
               .map((r) => r.AdSoyad)
               .slice(0, 3)
               .join(", ");
-            toast.warning(`${basarili}/${toplam} kaydın ${yonKucuk} saati güncellendi`, {
-              description: `${basarisiz.length} kayıt güncellenemedi: ${adlar}${basarisiz.length > 3 ? "…" : ""}`,
-            });
+            toast.warning(
+              `${basarili}/${toplam} kaydın ${yonKucuk} saati güncellendi`,
+              {
+                description: `${basarisiz.length} kayıt güncellenemedi: ${adlar}${basarisiz.length > 3 ? "…" : ""}`,
+              },
+            );
           }
         },
         onError: (err) => {
@@ -191,19 +204,50 @@ const PdksListesi = ({ enabled }: Props) => {
       pendingUpdate?.Yon === yon &&
       pendingUpdate.IDSubePersonelSaat === String(kayit.IDSubePersonelSaat);
 
+    const hucreKey = `${kayit.IDSubePersonelSaat}|${yon}`;
+
+    if (hizliGiris && yazilanHucre === hucreKey) {
+      return (
+        <HizliSaatInput
+          baslangic={formatSaat(deger)}
+          onCancel={() => setYazilanHucre(null)}
+          onSubmit={(saat) => {
+            setYazilanHucre(null);
+            saatGuncelle({
+              IDSubePersonelSaat: String(kayit.IDSubePersonelSaat),
+              Yon: yon,
+              Saat: saat,
+            });
+          }}
+        />
+      );
+    }
+
     return (
       <button
         type="button"
         disabled={saatKaydediliyor}
-        title={`${yon} saatini ${yeniSaat} yap`}
+        title={
+          hizliGiris
+            ? `${yon} saatini yaz`
+            : `${yon} saatini ${yeniSaat} yap`
+        }
         onClick={(event) => {
           // satıra tıklayınca açılan detay tetiklenmesin
           event.stopPropagation();
+          if (hizliGiris) {
+            setYazilanHucre(hucreKey);
+            return;
+          }
           handleHucreClick(kayit, yon);
         }}
         className="inline-flex min-w-14 items-center justify-center rounded-md border border-dashed border-transparent px-2 py-0.5 tabular-nums transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary disabled:cursor-wait"
       >
-        {isPending ? <Loader2 className="size-3.5 animate-spin" /> : deger ?? "-"}
+        {isPending ? (
+          <Loader2 className="size-3.5 animate-spin" />
+        ) : (
+          (deger ?? "-")
+        )}
       </button>
     );
   };
@@ -211,6 +255,17 @@ const PdksListesi = ({ enabled }: Props) => {
   // ---- Temizleme ----------------------------------------------------------
   // Satır menüsünden tek kayıt, başlık menüsünden seçili kayıtlar temizlenir.
   const deletePdks = useDeletePdks();
+  // Seçili kayıt ID ile tutulur; liste tazelenince güncel veri görünür.
+  const [duzenlenenId, setDuzenlenenId] = useState<string | null>(null);
+  const duzenlenenKayit = useMemo(
+    () =>
+      duzenlenenId === null
+        ? null
+        : ((pdksData ?? []).find(
+            (r) => String(r.IDSubePersonelSaat) === duzenlenenId,
+          ) ?? null),
+    [duzenlenenId, pdksData],
+  );
   const [temizlenecekler, setTemizlenecekler] = useState<
     PDKSSelectResponseType[] | null
   >(null);
@@ -262,7 +317,12 @@ const PdksListesi = ({ enabled }: Props) => {
     if (!enabled) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey)
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
         return;
 
       const target = event.target as HTMLElement | null;
@@ -277,7 +337,10 @@ const PdksListesi = ({ enabled }: Props) => {
         event.preventDefault();
         const yon = event.key === "ArrowLeft" ? -1 : 1;
         setTarih((t) =>
-          format(addDays(parse(t, "yyyy-MM-dd", new Date()), yon), "yyyy-MM-dd"),
+          format(
+            addDays(parse(t, "yyyy-MM-dd", new Date()), yon),
+            "yyyy-MM-dd",
+          ),
         );
         return;
       }
@@ -353,7 +416,11 @@ const PdksListesi = ({ enabled }: Props) => {
                 icon: isExpanded ? EyeOff : Eye,
                 onClick: () => meta?.toggleRowExpanded?.(row.id),
               },
-              { label: "Düzenle", icon: Pencil, onClick: (r) => console.log(r) },
+              {
+                label: "Düzenle",
+                icon: Pencil,
+                onClick: (r) => setDuzenlenenId(String(r.IDSubePersonelSaat)),
+              },
               { divider: true },
               {
                 label: "Temizle",
@@ -431,6 +498,20 @@ const PdksListesi = ({ enabled }: Props) => {
               saveLabel={`${yon} saatini seçili ${selectedRows.length} kayda uygula (${yon === "Giriş" ? "G" : "Ç"})`}
             />
           ))}
+          <label
+            className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground"
+            title="Açıkken hücreye tıklayıp saati yazın (ör. 0815) ve Enter'a basın"
+          >
+            <Switch
+              size="sm"
+              checked={hizliGiris}
+              onCheckedChange={(checked) => {
+                setHizliGiris(checked);
+                setYazilanHucre(null);
+              }}
+            />
+            Elle Giriş
+          </label>
         </div>
         <div className="w-full sm:w-48 sm:shrink-0">
           <Input
@@ -486,9 +567,11 @@ const PdksListesi = ({ enabled }: Props) => {
         loading={isPdksLoading}
         pagination
         selectableRows
-        onSelectedRowsChange={({ selectedRows }) => setSelectedRows(selectedRows)}
+        onSelectedRowsChange={({ selectedRows }) =>
+          setSelectedRows(selectedRows)
+        }
+        onRowClick={(row) => setDuzenlenenId(String(row.IDSubePersonelSaat))}
         expandable
-        expandOnRowClick
         expandedRowContent={(row) => (
           <PdksDetay idSubePersonelSaat={row.original.IDSubePersonelSaat} />
         )}
@@ -509,6 +592,12 @@ const PdksListesi = ({ enabled }: Props) => {
         confirmLabel="Temizle"
         isLoading={deletePdks.isPending}
         onConfirm={handleTemizleConfirm}
+      />
+
+      <PdksDuzenleDialog
+        open={duzenlenenKayit !== null}
+        onOpenChange={(open) => !open && setDuzenlenenId(null)}
+        kayit={duzenlenenKayit}
       />
 
       <PuantajaAktar

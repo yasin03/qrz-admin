@@ -11,13 +11,14 @@ import { ExportColumn } from "@/components/export/types";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
-import { HAFTA_DATA } from "@/constants/data";
 import { cn } from "@/lib/utils";
 import {
   MesaiCizelgesiSelectRequestType,
   MesaiCizelgesiSelectResponseType,
 } from "@/modules/bordro/types/puantaj";
 import { useMesaiCizelgesiList } from "@/modules/bordro/hooks/use-puantaj";
+import { useSubeVardiyaList } from "@/modules/bordro/hooks/use-pdks";
+import { getHaftaBilgisi, parseHaftaTatilGunleri } from "../puantaj-helpers";
 import MesaiCizelgesiFiltre, {
   type MesaiCizelgesiFiltreValues,
 } from "./MesaiCizelgesiFiltre";
@@ -107,6 +108,18 @@ const MesaiCizelgesi = ({ selectParams: baslangicParams, enabled }: Props) => {
     return new Date(yil, ay, 0).getDate();
   }, [selectParams.Yil, selectParams.Ay]);
 
+  // Hafta tatili günleri şubenin vardiya tanımından (ilk kayıt) gelir;
+  // tanım yoksa Pazar. Puantaj listesiyle aynı kural.
+  const { data: vardiyaListesi, isLoading: vardiyaYukleniyor } =
+    useSubeVardiyaList(enabled);
+  const tatilGunleri = useMemo(
+    () =>
+      vardiyaYukleniyor
+        ? [] // yüklenirken Pazar'ı boyayıp sonra değiştirmesin
+        : parseHaftaTatilGunleri(vardiyaListesi?.[0]?.HaftaTatilGunu),
+    [vardiyaYukleniyor, vardiyaListesi],
+  );
+
   const exportColumns: ExportColumn<Record<string, any>>[] = useMemo(
     () => [
       { header: "Sicil No", accessorKey: "SicilNo" },
@@ -119,13 +132,19 @@ const MesaiCizelgesi = ({ selectParams: baslangicParams, enabled }: Props) => {
       ...Array.from({ length: gunSayisi }, (_, i) => ({
         header: String(i + 1),
         accessorKey: `G${i + 1}`,
+        highlight: getHaftaBilgisi(
+          Number(selectParams.Yil),
+          Number(selectParams.Ay),
+          i + 1,
+          tatilGunleri,
+        ).isWeekend,
       })),
       ...MESAI_TOPLAM_ALANLARI.map((t) => ({
         header: t.title,
         accessorKey: t.key as string,
       })),
     ],
-    [gunSayisi],
+    [gunSayisi, selectParams.Yil, selectParams.Ay, tatilGunleri],
   );
 
   const columns: ColumnDef<Row>[] = useMemo(() => {
@@ -167,10 +186,12 @@ const MesaiCizelgesi = ({ selectParams: baslangicParams, enabled }: Props) => {
       (_, i) => {
         const gunNo = i + 1;
         const key = `G${gunNo}` as keyof Row;
-        const jsGun = new Date(yil, ay - 1, gunNo).getDay();
-        const haftaNo = jsGun === 0 ? 7 : jsGun;
-        const hafta = HAFTA_DATA.find((item) => Number(item.value) === haftaNo);
-        const isWeekend = hafta?.isWeekend ?? false;
+        const { isWeekend, shortDay } = getHaftaBilgisi(
+          yil,
+          ay,
+          gunNo,
+          tatilGunleri,
+        );
 
         return {
           id: key,
@@ -183,9 +204,7 @@ const MesaiCizelgesi = ({ selectParams: baslangicParams, enabled }: Props) => {
               )}
             >
               <span className="font-medium">{gunNo}</span>
-              <span className="text-[10px] font-normal">
-                {hafta?.shortTr ?? ""}
-              </span>
+              <span className="text-[10px] font-normal">{shortDay}</span>
             </div>
           ),
           size: GUN_WIDTH,
@@ -234,7 +253,7 @@ const MesaiCizelgesi = ({ selectParams: baslangicParams, enabled }: Props) => {
     }));
 
     return [personelColumn, ...gunColumns, ...toplamColumns];
-  }, [gunSayisi, selectParams.Yil, selectParams.Ay]);
+  }, [gunSayisi, selectParams.Yil, selectParams.Ay, tatilGunleri]);
 
   return (
     <div className="min-w-0 space-y-3">

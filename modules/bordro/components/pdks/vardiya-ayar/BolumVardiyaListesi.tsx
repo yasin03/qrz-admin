@@ -124,6 +124,7 @@ const BolumVardiyaListesi = ({ idBolum, enabled, onDuzenle }: Props) => {
         data={vardiyaListesi}
         columns={columns}
         loading={isLoading}
+        onRowClick={onDuzenle}
         getRowId={(row) => String(row.IDBolumVardiyaSaat)}
         pagination
         emptyMessage="Vardiya saati kaydı bulunamadı."

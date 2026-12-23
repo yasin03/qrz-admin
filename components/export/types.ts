@@ -15,6 +15,11 @@ export interface ExportColumn<T> {
   total?: boolean;
   /** Hizalama; verilmezse sayı/para sağa, diğerleri sola (bkz. getExportAlign) */
   align?: ExportAlign;
+  /**
+   * true verilirse kolon kırmızı tonla vurgulanır: başlık kırmızı yazı,
+   * başlık ve hücreler açık kırmızı zemin (ör. puantajda hafta tatili günleri).
+   */
+  highlight?: boolean;
 }
 
 export type ExportAlign = "left" | "center" | "right";

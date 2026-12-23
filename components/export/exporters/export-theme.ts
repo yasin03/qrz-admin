@@ -7,6 +7,9 @@ export const PRIMARY_SOFT = "#EAF1F8";
 export const BORDER = "#D9DEE5";
 export const MUTED = "#6B7280";
 export const TEXT = "#111827";
+/** Vurgulu kolonlar (ExportColumn.highlight, ör. hafta tatili günleri) */
+export const HIGHLIGHT_SOFT = "#FDECEC";
+export const HIGHLIGHT_TEXT = "#DC2626";
 /** Tablo satırlarında zebra zemin */
 export const ROW_ALT = "#F7F9FC";
 

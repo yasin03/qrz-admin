@@ -1,7 +1,8 @@
-import OzlukPage from "@/modules/bordro/components/ozluk/Ozluk";
+import { redirect } from "next/navigation";
 
+// Özlük artık /personel sayfasında sekme olarak yer alıyor.
 const Page = () => {
-  return <OzlukPage />;
+  redirect("/personel?tab=ozluk");
 };
 
 export default Page;

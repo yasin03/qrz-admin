@@ -18,7 +18,7 @@ import {
   getRecordCountLabel,
   isNumericExportColumn,
 } from "@/components/export/types";
-import { BORDER, MUTED, PRIMARY, PRIMARY_SOFT, ROW_ALT, argb } from "./export-theme";
+import { BORDER, HIGHLIGHT_SOFT, HIGHLIGHT_TEXT, MUTED, PRIMARY, PRIMARY_SOFT, ROW_ALT, argb } from "./export-theme";
 
 export const solidFill = (color: string): ExcelJS.Fill => ({
   type: "pattern",
@@ -140,8 +140,12 @@ export async function addTableSheet<T>(
   columns.forEach((col, i) => {
     const cell = headerRow.getCell(i + 1);
     cell.value = col.header;
-    cell.font = { bold: true, size: 10, color: { argb: argb(PRIMARY) } };
-    cell.fill = solidFill(PRIMARY_SOFT);
+    cell.font = {
+      bold: true,
+      size: 10,
+      color: { argb: argb(col.highlight ? HIGHLIGHT_TEXT : PRIMARY) },
+    };
+    cell.fill = solidFill(col.highlight ? HIGHLIGHT_SOFT : PRIMARY_SOFT);
     cell.border = { bottom: { style: "thin", color: { argb: argb(PRIMARY) } } };
     // Excel sayıları sağa yaslar; başlık da aynı hizada olsun
     cell.alignment = {
@@ -157,7 +161,8 @@ export async function addTableSheet<T>(
       const cell = excelRow.getCell(colIndex + 1);
       cell.font = { size: 10 };
       cell.border = { bottom: { style: "hair", color: { argb: argb(BORDER) } } };
-      if (rowIndex % 2 === 1) cell.fill = solidFill(ROW_ALT);
+      if (col.highlight) cell.fill = solidFill(HIGHLIGHT_SOFT);
+      else if (rowIndex % 2 === 1) cell.fill = solidFill(ROW_ALT);
       // Açık hiza verilen kolonlar (örn. ortalı "#"); diğerlerinde Excel'in
       // doğal hizası (sayı/tarih sağda, metin solda) korunur
       if (col.align) cell.alignment = { horizontal: col.align };

@@ -188,7 +188,7 @@ export default function PersonelDashboard() {
           loading={isLoading}
           value={p?.CalistigiGun != null ? `${p.CalistigiGun.toLocaleString("tr-TR")} gün` : "—"}
           sub={p?.IseGirisTarihi ? `${p.Kidem ?? ""} · Giriş ${tamTarih(p.IseGirisTarihi)}` : null}
-          href="/ozluk"
+          href="/personel?tab=ozluk"
         />
         <StatKart
           icon={Cake}
@@ -203,7 +203,7 @@ export default function PersonelDashboard() {
               : "—"
           }
           sub={p?.DogumTarihi ? gunAy(p.DogumTarihi) : null}
-          href="/ozluk"
+          href="/personel?tab=ozluk"
         />
       </div>
 

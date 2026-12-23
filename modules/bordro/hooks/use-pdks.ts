@@ -199,8 +199,12 @@ export function useDeletePdks() {
 
 // ---- Şube Vardiya Ayar -------------------------------------------------------------
 
-export function useSubeVardiyaList(enabled = true) {
-  return useQuery({
+/**
+ * Oturumdaki şubenin vardiya tanımları. Hook dışında (ör. aktarım anında
+ * queryClient.fetchQuery ile) aynı cache'i kullanmak için ayrı tanım.
+ */
+export function subeVardiyaListQuery() {
+  return {
     queryKey: [SUBE_QUERY_KEY],
     queryFn: async () => {
       const { data } = await api.post<SubeVardiyaSaat[]>(ENDPOINT, {
@@ -208,9 +212,12 @@ export function useSubeVardiyaList(enabled = true) {
       });
       return data;
     },
-    enabled,
     staleTime: 5 * 60 * 1000, // 5 dakika
-  });
+  };
+}
+
+export function useSubeVardiyaList(enabled = true) {
+  return useQuery({ ...subeVardiyaListQuery(), enabled });
 }
 
 export function useInsertSubeVardiya() {

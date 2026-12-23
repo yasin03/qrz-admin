@@ -5,77 +5,14 @@ import { toast } from "sonner";
 import { Download, FileText, FolderOpen, Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
-
-const BELGE_DATA = [
-  { key: "AileYardimiBildirimi", label: "Aile Yardım Bildirimi", type: "file" },
-  { key: "AylikPuantajCetveli", label: "Aylık Puantaj Cetveli", type: "file" },
-  {
-    key: "BelirliSureliIsSozlesmesi",
-    label: "Belirli Süreli İş Sözleşmesi",
-    type: "file",
-  },
-  {
-    key: "BelirsizSureliISSozlesmesi",
-    label: "Belirsiz Süreli İş Sözleşmesi",
-    type: "file",
-  },
-  { key: "ElemanIStekFormu", label: "Eleman İş Teklif Formu", type: "file" },
-  {
-    key: "FesihBildirimiAlmama",
-    label: "Fesih Bildirimi Almama",
-    type: "file",
-  },
-  { key: "Ibraname", label: "İbraname", type: "file" },
-  {
-    key: "IsBasvuruveBilgiFormu",
-    label: "İş Başvuru ve Bilgi Formu",
-    type: "file",
-  },
-  {
-    key: "IsciOzlukDosyasindaOlmasiGerekenler",
-    label: "İşçi Özlük Dosyasında Olması Gerekenler",
-    type: "file",
-  },
-  { key: "IseAlimFormu", label: "İşe Alım Formu", type: "file" },
-  { key: "IseDavetYazisi", label: "İşe Davet Yazısı", type: "file" },
-  {
-    key: "IseGelmemeNoterTebligati",
-    label: "İşe Gelmeme Noter Tebligatı",
-    type: "file",
-  },
-  {
-    key: "IseGelmemeNoterTutanagi",
-    label: "İşe Gelmeme Noter Tutanağı",
-    type: "file",
-  },
-  {
-    key: "IseIzinsizGEcGelmeTutanagi",
-    label: "İşe İzinsiz Geç Gelme Tutanağı",
-    type: "file",
-  },
-  { key: "IsTalepFormu", label: "İş Talep Formu", type: "file" },
-  {
-    key: "UcretliIzinIstekFormu",
-    label: "Ücretli İzin İstek Formu",
-    type: "file",
-  },
-  {
-    key: "YillikUcretliIzinCetveli",
-    label: "Yıllık Ücretli İzin Cetveli",
-    type: "file",
-  },
-  {
-    key: "BirdenFazlaIsverendeCalisanUcretlininVergiIndirimTaahhutnamesi",
-    label:
-      "Birden Fazla İşverende Çalışan Ücretlinin Vergi İndirim Taahhütnamesi",
-    type: "file",
-  },
-];
-
-type Belge = (typeof BELGE_DATA)[number];
+import { useRole } from "@/stores/auth-store";
+import { BELGE_DATA, type Belge } from "@/modules/bordro/lib/belgeler";
+import BelgePersonelDialog from "./BelgePersonelDialog";
 
 const Belgeler = () => {
   const [search, setSearch] = useState("");
+  const { isPersonel } = useRole();
+  const [seciliBelge, setSeciliBelge] = useState<Belge | null>(null);
 
   const filteredBelgeler = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("tr");
@@ -85,9 +22,14 @@ const Belgeler = () => {
     );
   }, [search]);
 
-  // TODO: Backend hazır olduğunda belge indirme isteği burada yapılacak.
+  // Yönetici personel seçip doldurulmuş belgeyi indirir. Belge API'si
+  // personel rolüne kapalı olduğu için personelde şimdilik bilgi verilir.
   const handleDownload = (belge: Belge) => {
-    toast.info(`"${belge.label}" indirme özelliği yakında aktif olacak.`);
+    if (isPersonel) {
+      toast.info(`"${belge.label}" indirme özelliği yakında aktif olacak.`);
+      return;
+    }
+    setSeciliBelge(belge);
   };
 
   return (
@@ -151,6 +93,12 @@ const Belgeler = () => {
           ))}
         </div>
       )}
+
+      <BelgePersonelDialog
+        open={seciliBelge !== null}
+        onOpenChange={(open) => !open && setSeciliBelge(null)}
+        belge={seciliBelge}
+      />
     </div>
   );
 };

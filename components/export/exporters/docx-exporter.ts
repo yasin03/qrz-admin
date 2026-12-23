@@ -26,7 +26,7 @@ import {
   getExportAlign,
   measureExportColumns,
 } from "@/components/export/types";
-import { BORDER, MUTED, PRIMARY, PRIMARY_SOFT, ROW_ALT, TEXT, hex } from "./export-theme";
+import { BORDER, HIGHLIGHT_SOFT, HIGHLIGHT_TEXT, MUTED, PRIMARY, PRIMARY_SOFT, ROW_ALT, TEXT, hex } from "./export-theme";
 
 // Tablo yazı boyutu (half-point): 15 = 7,5pt — yoğun veride sığsın
 const TABLE_FONT_SIZE = 15;
@@ -201,7 +201,11 @@ export async function exportToDocx<T>(
       new TableRow({
         tableHeader: true,
         children: columns.map((col) =>
-          cell(col.header, col, { fill: PRIMARY_SOFT, bold: true, color: PRIMARY }),
+          cell(col.header, col, {
+            fill: col.highlight ? HIGHLIGHT_SOFT : PRIMARY_SOFT,
+            bold: true,
+            color: col.highlight ? HIGHLIGHT_TEXT : PRIMARY,
+          }),
         ),
       }),
       ...data.map(
@@ -209,7 +213,11 @@ export async function exportToDocx<T>(
           new TableRow({
             children: columns.map((col) =>
               cell(getExportValue(row, col), col, {
-                fill: rowIndex % 2 === 1 ? ROW_ALT : undefined,
+                fill: col.highlight
+                  ? HIGHLIGHT_SOFT
+                  : rowIndex % 2 === 1
+                    ? ROW_ALT
+                    : undefined,
               }),
             ),
           })

@@ -7,7 +7,7 @@ import { useRole, useUser } from "@/stores/auth-store";
 import OzlukBilgileri from "./OzlukBilgileri";
 import PersonelSecici from "./PersonelSecici";
 
-const OzlukPage = () => {
+const Ozluk = () => {
   const user = useUser();
   const { isPersonel } = useRole();
   const [seciliPersonel, setSeciliPersonel] = useState<string | null>(null);
@@ -15,9 +15,6 @@ const OzlukPage = () => {
   if (isPersonel) {
     return (
       <div className="space-y-4">
-        <h1 className="mb-0 text-xl font-bold sm:text-2xl">
-          Özlük Bilgilerim
-        </h1>
         {user?.IDSubePersonel ? (
           <OzlukBilgileri idSubePersonel={user.IDSubePersonel} />
         ) : (
@@ -31,10 +28,7 @@ const OzlukPage = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="mb-0 text-xl font-bold sm:text-2xl">
-          Personel Özlük Bilgileri
-        </h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
         <PersonelSecici
           value={seciliPersonel}
           onChange={setSeciliPersonel}
@@ -58,4 +52,4 @@ const OzlukPage = () => {
   );
 };
 
-export default OzlukPage;
+export default Ozluk;
