@@ -17,6 +17,7 @@ import {
   Flag,
   Plane,
   CalendarClock,
+  CalendarMinus,
   Hourglass,
   type LucideIcon,
 } from "lucide-react";
@@ -91,6 +92,12 @@ export const OZET_ALANLARI: OzetAlani[] = [
     label: "Fazla Mesai",
     icon: Hourglass,
     iconClassName: "bg-amber-50 text-amber-600",
+  },
+  {
+    key: "SgkEksikGun",
+    label: "Ücretsiz İzin",
+    icon: CalendarMinus,
+    iconClassName: "bg-orange-50 text-orange-600",
   },
 ];
 
